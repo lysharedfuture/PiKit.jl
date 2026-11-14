@@ -3,16 +3,28 @@
     source = dirname(@__DIR__)
 
     function make_tree(dir)
-        for name in ("PiKit", "PiAISDK", "PiAgentCore", "PiCodingAgent")
+        deps_by_name = Dict(
+            "PiKit" => ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"],
+            "PiAISDK" => String[],
+            "PiAgentCore" => ["PiAISDK"],
+            "PiCodingAgent" => ["PiAISDK", "PiAgentCore"],
+            "PiDurable" => ["PiAISDK", "PiAgentCore"],
+        )
+        for name in ("PiKit", "PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable")
             pkg = name == "PiKit" ? dir : joinpath(dir, name)
             mkpath(pkg)
+            deps = get(deps_by_name, name, String[])
+            deps_block = isempty(deps) ? "" :
+                "[deps]\n" * join(["$(d) = \"00000000-0000-0000-0000-000000000000\"" for d in deps], "\n") * "\n"
+            compat_block = join(["$(d) = \"0.2\"" for d in deps], "\n")
             write(joinpath(pkg, "Project.toml"), """
             name = "$(name)"
             uuid = "00000000-0000-0000-0000-00000000000$(length(name))"
             version = "0.2.0"
 
-            [compat]
+            $(deps_block)[compat]
             julia = "1.13"
+            $(compat_block)
             """)
             write(joinpath(pkg, "LICENSE"), "MIT License\n")
             write(joinpath(pkg, "README.md"), """
@@ -27,12 +39,13 @@
         end
         mkpath(joinpath(dir, "docs", "src"))
         write(joinpath(dir, "docs", "make.jl"), """
-        modules = [PiKit, PiAISDK, PiAgentCore, PiCodingAgent]
-        pages = ["sdk.md", "agent-core.md", "coding-agent.md", "pikit.md"]
+        modules = [PiKit, PiAISDK, PiAgentCore, PiCodingAgent, PiDurable]
+        pages = ["sdk.md", "agent-core.md", "coding-agent.md", "durable.md", "pikit.md"]
         checkdocs = :exports
         """)
         for (page, name) in [("sdk.md", "PiAISDK"), ("agent-core.md", "PiAgentCore"),
-                             ("coding-agent.md", "PiCodingAgent"), ("pikit.md", "PiKit")]
+                             ("coding-agent.md", "PiCodingAgent"), ("durable.md", "PiDurable"),
+                             ("pikit.md", "PiKit")]
             write(joinpath(dir, "docs", "src", page),
                   "# $(name)\n\n```@autodocs\nModules = [$(name)]\n```\n")
         end
@@ -49,6 +62,9 @@
           - uses: JuliaRegistries/TagBot@v1
             with:
               subdir: PiCodingAgent
+          - uses: JuliaRegistries/TagBot@v1
+            with:
+              subdir: PiDurable
         """)
     end
 
@@ -62,8 +78,26 @@
 
     dir = mktempdir()
     make_tree(dir)
-    code, _, _ = run_check(dir)
+    code, out, err = run_check(dir)
     @test code == 0
+
+    # version drift is rejected
+    original = read(joinpath(dir, "PiDurable", "Project.toml"), String)
+    write(joinpath(dir, "PiDurable", "Project.toml"),
+          replace(original, "version = \"0.2.0\"" => "version = \"0.1.0\""))
+    code, _, err = run_check(dir)
+    @test code != 0
+    @test occursin("PiDurable/Project.toml: version", err)
+    write(joinpath(dir, "PiDurable", "Project.toml"), original)
+
+    # compat drift is rejected
+    root_project = read(joinpath(dir, "Project.toml"), String)
+    write(joinpath(dir, "Project.toml"),
+          replace(root_project, "PiAISDK = \"0.2\"" => "PiAISDK = \"0.1\""))
+    code, _, err = run_check(dir)
+    @test code != 0
+    @test occursin("Project.toml: [compat] PiAISDK", err)
+    write(joinpath(dir, "Project.toml"), root_project)
 
     # a subpackage without README is rejected
     mv(joinpath(dir, "PiCodingAgent", "README.md"), joinpath(dir, "README.bak"))

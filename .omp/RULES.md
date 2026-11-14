@@ -60,9 +60,18 @@
 - 名称相似度 MUST 在提交注册前用 AutoMerge 官方 `meets_distance_check` 对当时 General 全量包名验证。
 - 判定相似时 MUST 先评估改名；若因与上游包名对齐而保留（例如 `PiMCP` 与已注册 `PiMPC` 距离 1），MUST 在 General PR 中写明理由、请求 maintainer 施加 `Override AutoMerge: name similarity is okay` 或人工合并，并在 ROADMAP/变更文档记录该决定。
 - `Override AutoMerge: name similarity is okay` MUST NOT 用于掩盖名称长度、`LICENSE`、文档或 compat 问题；这些门禁仍须独立满足。
-- 注册顺序 MUST 为 `PiAISDK → PiAgentCore → PiCodingAgent → PiKit`；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
-- 版本策略：破坏性变更升 minor（`0.x` 内即为 minor），否则 patch；`PiKit` 的 `[compat]` 与三个子包版本 MUST 同步。已注册版本 MUST NOT 重复使用。
+- 注册顺序 MUST 为 `PiAISDK → PiAgentCore → PiDurable → PiCodingAgent → PiKit`；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
+- 版本策略：破坏性变更升 minor（`0.x` 内即为 minor），否则 patch；版本一致性见下方“包版本一致性”。已注册版本 MUST NOT 重复使用。
 - 提交注册前 MUST 运行 `scripts/check-project-rules.jl`，失败不得触发 Registrator。
+
+## 包版本一致性
+
+- 本仓库所有发布或待发布的 Julia 包 MUST 使用同一个 `version`，并与根包 `PiKit` 一致。当前集合为 `PiKit`、`PiAISDK`、`PiAgentCore`、`PiCodingAgent`、`PiDurable`；未来新增包 MUST 加入同一集合。
+- 根 `Project.toml` 的 `[compat]` 对每个子包 MUST 写同一 `major.minor` 范围（例如 `0.2`）；子包对同级依赖的 `[compat]` MUST 使用同一范围。
+- 版本 bump MUST 一次性作用于集合内所有包：breaking 变更全部升 minor，其余全部升 patch（`0.x` 内 minor 即 breaking）；MUST NOT 单独 bump 一个包。
+- 新包首次加入 MUST 使用当前 stack 版本，MUST NOT 从 `0.1.0` 另起，除非用户在 ROADMAP 或 change 中明确批准例外。
+- 已注册版本 MUST NOT 重复使用；注册顺序仍按依赖方向，不由版本号推导。
+- 提交注册前 `scripts/check-project-rules.jl` MUST 校验版本与 compat 一致性。
 
 ## 本地注册表（LocalRegistry）
 

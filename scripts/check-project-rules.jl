@@ -131,6 +131,52 @@ function check_tagbot!(problems, root)
         fail!(problems, "TagBot.yml has no root step without subdir")
 end
 
+function _parsed_version(problems, root, name, manifest)
+    raw = get(manifest, "version", nothing)
+    raw === nothing && return nothing
+    parsed = tryparse(VersionNumber, string(raw))
+    parsed === nothing && fail!(problems, "$(name)/Project.toml: invalid version $(repr(raw))")
+    return parsed
+end
+
+function check_versions!(problems, root, manifests)
+    versions = Dict{String,VersionNumber}()
+    for name in PACKAGES
+        manifest = manifests[name]
+        manifest === nothing && continue
+        version = _parsed_version(problems, root, name, manifest)
+        version === nothing || (versions[name] = version)
+    end
+    haskey(versions, ROOT_PACKAGE) || return
+    expected = versions[ROOT_PACKAGE]
+    for name in SUBPACKAGES
+        haskey(versions, name) || continue
+        versions[name] == expected ||
+            fail!(problems, "$(name)/Project.toml: version $(versions[name]) differs from $(ROOT_PACKAGE) $(expected)")
+    end
+    minor = string(expected.major, ".", expected.minor)
+    root_compat = get(manifests[ROOT_PACKAGE], "compat", Dict{String,Any}())
+    for name in SUBPACKAGES
+        haskey(manifests, name) || continue
+        haskey(root_compat, name) ||
+            fail!(problems, "Project.toml: missing [compat] $(name) = \"$(minor)\"")
+        range = get(root_compat, name, nothing)
+        range === nothing || string(range) == minor ||
+            fail!(problems, "Project.toml: [compat] $(name) is $(repr(range)), expected \"$(minor)\"")
+        deps = get(manifests[name], "deps", Dict{String,Any}())
+        compat = get(manifests[name], "compat", Dict{String,Any}())
+        for dep in SUBPACKAGES
+            dep == name && continue
+            haskey(deps, dep) || continue
+            haskey(compat, dep) || fail!(problems, "$(name)/Project.toml: missing [compat] $(dep) = \"$(minor)\"")
+            r = get(compat, dep, nothing)
+            r === nothing || string(r) == minor ||
+                fail!(problems, "$(name)/Project.toml: [compat] $(dep) is $(repr(r)), expected \"$(minor)\"")
+        end
+    end
+    return nothing
+end
+
 function main(args)
     root = DEFAULT_ROOT
     checked_name = nothing
@@ -157,11 +203,13 @@ function main(args)
         return exit(1)
     end
     problems = Problems()
+    manifests = Dict{String,Any}()
     for name in PACKAGES
-        check_manifest!(problems, root, name)
+        manifests[name] = check_manifest!(problems, root, name)
         check_license!(problems, root, name)
         check_readme!(problems, root, name)
     end
+    check_versions!(problems, root, manifests)
     check_docs!(problems, root)
     check_tagbot!(problems, root)
     if isempty(problems.entries)
