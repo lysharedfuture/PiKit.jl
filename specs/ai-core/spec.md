@@ -184,7 +184,7 @@
 
 ### Requirement: Provider dispatch and stream options
 
-`stream(model, ctx, opts)` SHALL 通过 `PROVIDERS` 按 `model.api` 分派，未注册 api MUST 返回错误流；`StreamOptions` MUST 支持 `on_payload`（可整包替换请求体，返回 `nothing` 表示不改）、`on_response`（收到响应头后、消费 body 前调用）、`timeout_ms` 与仅限首事件前的 `max_retries`；一期的 `fetch`、`telemetry`、`onProviderStreamEvent`、`transport` MUST 不进入公开接口。
+`stream(model, ctx, opts)` SHALL 通过 `PROVIDERS` 按 `model.api` 分派，未注册 api MUST 返回错误流；`StreamOptions` MUST 支持 `on_payload`（可整包替换请求体，返回 `nothing` 表示不改）、`on_response`（收到响应头后、消费 body 前调用）、`timeout_ms` 与仅限首事件前的 `max_retries`。2C MUST 新增 `cache_retention`（`:none`/`:short`/`:long`，默认 `:short`）、`session_id`、`sampling_params` 与 `on_provider_stream_event`。`sampling_params` MUST 在具名请求字段之后合并，同名键覆盖具名值，且只对 OpenAI-compatible 适配器生效；其他适配器 MUST 忽略。`on_provider_stream_event` MUST 只在适配器显式支持时调用，事件数据 MUST 视为只读。`cache_retention=:none` MUST 关闭该请求的缓存键与缓存标记。`fetch` 与 `transport` MUST 不进入 2C 的公开接口；`telemetry` 由后续变更接入。
 
 #### Scenario: Unregistered API returns an error stream
 
@@ -200,3 +200,45 @@
 
 - **WHEN** 收到非 2xx 响应头
 - **THEN** `on_response` 在读取错误体之前被调用并收到状态码
+
+#### Scenario: Sampling params override named fields
+
+- **WHEN** `sampling_params={"temperature":0.1}` 且具名 `temperature=0.7`
+- **THEN** 请求体最终 `temperature` 为 `0.1`
+
+#### Scenario: Unsupported adapter ignores sampling params
+
+- **WHEN** 对 `google-generative-ai` 传入 `sampling_params`
+- **THEN** 请求体不包含未知字段，且不报错
+
+#### Scenario: Cache none disables markers
+
+- **WHEN** `cache_retention=:none`
+- **THEN** 适配器不发送 `prompt_cache_key`、`cache_control` 或 cache point
+
+### Requirement: Model metadata extensions
+
+`Model` MUST 支持 `prompt_cache`（`short`/`long` 生命周期秒数）、`cost.tiers`（按输入 token 阈值）、`input_limits`、`thinking_level_map` 与 `sampling_params_by_thinking_level`。成本计算 MUST 使用命中的最高 tier 应用于整个请求。未知/缺失字段 MUST 保持向后兼容。
+
+#### Scenario: Tiered cost applies highest threshold
+
+- **WHEN** 请求输入 200k token，模型 tiers 为 100k 与 150k
+- **THEN** 整个请求按 150k 档费率计算
+
+### Requirement: Image and classifier model shapes
+
+`Model` MUST 支持 `type = "image"` 与 `type = "classifier"` 的形状；`ImageModel` MUST 声明 `output`（`text`/`image`），`ClassifierModel` MUST 声明 `context_window` 与可选 `compat`。模型目录 MUST 能按类型过滤；`stream` MUST 拒绝图片/分类器模型，图片/分类接口 MUST 拒绝 chat 模型。
+
+#### Scenario: Wrong model type is rejected
+
+- **WHEN** 把 `type="image"` 的模型传给 `stream`
+- **THEN** 返回明确错误而不是发出 chat 请求
+
+### Requirement: Provider registration metadata
+
+Provider 注册项 MUST 包含 `id`、`api`、`base_url`、环境变量映射、认证类型（API key/OAuth）、模型列表与可选的自定义 headers。注册 MUST 支持同名 api 的多个 provider（例如 Azure 与 OpenAI Responses 共用映射但认证/URL 不同）。重复注册同一 provider MUST 报错或幂等覆盖，MUST NOT 产生重复模型。
+
+#### Scenario: Two providers share one API adapter
+
+- **WHEN** 注册 OpenAI 与 Azure 的 Responses provider
+- **THEN** 二者都能解析模型并调用同一 `openai-responses` 映射，URL 与认证按 provider 区分
