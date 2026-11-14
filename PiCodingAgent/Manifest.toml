@@ -1,6 +1,6 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.3"
+julia_version = "1.13.4"
 manifest_format = "2.1"
 project_hash = "708c9522243430ac1e388d8b4a63efc4b1ef125f"
 
@@ -43,6 +43,10 @@ git-tree-sha1 = "4e468f521e1f9f86891cb07186de5df90360a666"
 registries = "General"
 uuid = "460bff9d-24e4-43bc-9d9f-a8973cb893f4"
 version = "0.1.12"
+
+[[deps.FileWatching]]
+uuid = "7b1f6079-737a-58dc-b8bc-7a2ca5c1b5ee"
+version = "1.11.0"
 
 [[deps.HTTP]]
 deps = ["Base64", "CodecZlib", "ConcurrentUtilities", "Dates", "ExceptionUnwrapping", "Logging", "LoggingExtras", "MbedTLS", "NetworkOptions", "OpenSSL", "PrecompileTools", "Random", "SimpleBufferStream", "Sockets", "URIs", "UUIDs"]
@@ -119,7 +123,7 @@ version = "2.28.1010+0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.10.20"
+version = "2026.11.5"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
@@ -145,10 +149,14 @@ uuid = "69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
 version = "3.0.6"
 
 [[deps.PiAISDK]]
-deps = ["Dates", "HTTP", "JSON", "Logging", "Random"]
+deps = ["Base64", "Dates", "FileWatching", "HTTP", "JSON", "Logging", "Random", "SHA", "Sockets"]
 path = "../PiAISDK"
 uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 version = "0.2.0"
+weakdeps = ["OpenSSL"]
+
+    [deps.PiAISDK.extensions]
+    PiAIOpenSSLExt = "OpenSSL"
 
 [[deps.PiAgentCore]]
 deps = ["Logging", "PiAISDK"]

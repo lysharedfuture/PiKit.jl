@@ -93,6 +93,23 @@ OAuth client IDs and endpoints live in `PiAISDK/src/auth/oauth.jl`.
 applied when the model declares them. `on_response` sees the status and
 headers before the body is consumed.
 
+## Durable runtime
+
+```sh
+pikit --durable-store /var/lib/pikit/store -p "continue"
+pikit --durable-store /var/lib/pikit/store --durable-read-only auth status
+pikit --durable-store /var/lib/pikit/store --durable-fsync -p "write safely"
+```
+
+`--durable-store` opens the `PiDurable` JSONL store for `print`, `json`, `rpc`
+and `repl`; opening resumes non-terminal tasks unless read-only. `--durable-read-only`
+opens without the writer lock or resume and rejects any prompt that would run
+work. `--durable-fsync` fsyncs sidecars and commit markers before publishing.
+Read-only and fsync require a store path; missing paths, directories used as
+files, or unwritable stores fail before starting a session and never fall back
+to a non-durable run. Durable logs stay on the logging sink; JSON/RPC stdout
+remains protocol-only.
+
 ## Environment
 
 | Variable | Effect |

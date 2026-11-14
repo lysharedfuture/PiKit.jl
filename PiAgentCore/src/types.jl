@@ -21,6 +21,8 @@ tool forces the whole batch of tool calls to run sequentially.
 - `prepare_arguments::Union{Nothing,Function}`: optional argument preprocessor.
 - `execute::Function`: tool implementation.
 - `execution_mode::Symbol`: `:parallel` (default) or `:sequential`.
+- `replay::Symbol`: durable replay policy, `:never` (default) or `:safe`.
+- `output_schema::Union{Nothing,Dict{String,Any}}`: optional JSON Schema for structured output.
 """
 mutable struct Tool
     name::String
@@ -30,11 +32,18 @@ mutable struct Tool
     prepare_arguments::Union{Nothing,Function}
     execute::Function
     execution_mode::Symbol
+    replay::Symbol
+    output_schema::Union{Nothing,Dict{String,Any}}
 end
-Tool(name, description, parameters, execute; label="", prepare_arguments=nothing,
-     execution_mode=:parallel) =
-    Tool(String(name), String(description), Dict{String,Any}(String(k) => v for (k, v) in parameters),
-         String(label), prepare_arguments, execute, execution_mode)
+function Tool(name, description, parameters, execute; label="", prepare_arguments=nothing,
+              execution_mode=:parallel, replay::Symbol=:never, output_schema=nothing)
+    replay in (:never, :safe) || throw(ArgumentError("Tool replay must be :never or :safe"))
+    schema = output_schema === nothing ? nothing :
+             Dict{String,Any}(String(k) => v for (k, v) in output_schema)
+    return Tool(String(name), String(description),
+                Dict{String,Any}(String(k) => v for (k, v) in parameters),
+                String(label), prepare_arguments, execute, execution_mode, replay, schema)
+end
 
 """
     to_tool_declaration(t::Tool) -> PiAISDK.ToolDeclaration

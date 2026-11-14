@@ -254,6 +254,27 @@ UserMessage(content; timestamp=time_millis(), extra=Dict{String,Any}()) =
     UserMessage(structure_content(content), timestamp, extra)
 
 """
+    DeferredHandle(provider, model_id, api, id; expires_at=nothing, poll_after_ms=nothing, data=Dict())
+
+Provider-side handle for an asynchronous response (`stop_reason="deferred"`).
+"""
+struct DeferredHandle
+    provider::String
+    model_id::String
+    api::String
+    id::String
+    expires_at::Union{Nothing,Int}
+    poll_after_ms::Union{Nothing,Int}
+    data::Dict{String,Any}
+end
+DeferredHandle(provider, model_id, api, id; expires_at=nothing, poll_after_ms=nothing,
+               data=Dict{String,Any}()) =
+    DeferredHandle(String(provider), String(model_id), String(api), String(id),
+                   expires_at === nothing ? nothing : Int(expires_at),
+                   poll_after_ms === nothing ? nothing : Int(poll_after_ms),
+                   Dict{String,Any}(String(k) => v for (k, v) in data))
+
+"""
     AssistantMessage(content=AbstractContent[]; api="", provider="", model="", response_model=nothing, response_id=nothing, usage=empty_usage(), stop_reason="pending", error_message=nothing, provider_thinking_level=nothing, thinking_level=nothing, timestamp=time_millis(), duration_ms=nothing, extra=Dict{String,Any}())
 
 Model response. `stop_reason` is one of `STOP_REASONS`; `error_message` is
@@ -276,17 +297,21 @@ mutable struct AssistantMessage <: AbstractMessage
     timestamp::Int64
     duration_ms::Union{Nothing,Int}
     extra::Dict{String,Any}
+    deferred::Union{Nothing,DeferredHandle}
 end
 function AssistantMessage(content=AbstractContent[];
                           api="", provider="", model="", response_model=nothing,
                           response_id=nothing, usage=empty_usage(), stop_reason="pending",
                           error_message=nothing, provider_thinking_level=nothing,
                           thinking_level=nothing, timestamp=time_millis(),
-                          duration_ms=nothing, extra=Dict{String,Any}())
+                          duration_ms=nothing, extra=Dict{String,Any}(),
+                          deferred::Union{Nothing,DeferredHandle}=nothing)
+    deferred !== nothing && stop_reason != "deferred" &&
+        throw(ArgumentError("AssistantMessage with a DeferredHandle must use stop_reason=\"deferred\""))
     return AssistantMessage(as_content(content), api, provider, model, response_model,
                             response_id, usage, stop_reason, error_message,
                             provider_thinking_level, thinking_level, timestamp,
-                            duration_ms, extra)
+                            duration_ms, extra, deferred)
 end
 
 """

@@ -21,11 +21,12 @@ Four packages make up the stack, in dependency order:
 | `PiAISDK` | message/content types, SSE streams, providers, model catalog, credentials, retry/overflow |
 | `PiAgentCore` | agent loop, hooks, queues, abort, event model |
 | `PiCodingAgent` | coding tools, session v3, compaction, system prompt, `AgentSession` runtime |
+| `PiDurable` | JSONL format-1 durable store, atomic commits, tasks, replay, deferred polling |
 | `PiKit` | CLI (`print`/`json`/`rpc`/`repl`), config/trust, log sink, `PiKit.main` |
 
 ```julia
 using Pkg
-Pkg.add(["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiKit"])  # once registered
+Pkg.add(["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiKit"])  # once registered
 Pkg.develop(path="/path/to/PiKit")   # local development: root project resolves the subpackages
 ```
 

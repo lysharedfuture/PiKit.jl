@@ -283,6 +283,15 @@ function message_to_json(m::AssistantMessage)
     m.thinking_level === nothing || (d["thinkingLevel"] = m.thinking_level)
     d["timestamp"] = m.timestamp
     m.duration_ms === nothing || (d["durationMs"] = m.duration_ms)
+    if m.deferred !== nothing
+        h = m.deferred
+        deferred = Dict{String,Any}("provider" => h.provider, "modelId" => h.model_id,
+                                     "api" => h.api, "id" => h.id)
+        h.expires_at === nothing || (deferred["expiresAt"] = h.expires_at)
+        h.poll_after_ms === nothing || (deferred["pollAfterMs"] = h.poll_after_ms)
+        isempty(h.data) || (deferred["data"] = h.data)
+        d["deferred"] = deferred
+    end
     return d
 end
 
@@ -341,7 +350,16 @@ function message_from_json(d)
             thinking_level=get(d, "thinkingLevel", nothing),
             timestamp=Int(get(d, "timestamp", time_millis())),
             duration_ms=get(d, "durationMs", nothing),
-            extra=extra_keys(d, role))
+            extra=extra_keys(d, role),
+            deferred=(function ()
+                raw = get(d, "deferred", nothing)
+                raw isa AbstractDict || return nothing
+                return DeferredHandle(String(get(raw, "provider", "")),
+                    String(get(raw, "modelId", "")), String(get(raw, "api", "")),
+                    String(get(raw, "id", "")); expires_at=get(raw, "expiresAt", nothing),
+                    poll_after_ms=get(raw, "pollAfterMs", nothing),
+                    data=Dict{String,Any}(get(raw, "data", Dict{String,Any}())))
+            end)())
     elseif role == "toolResult"
         return ToolResultMessage(
             String(get(d, "toolCallId", "")), String(get(d, "toolName", "")),

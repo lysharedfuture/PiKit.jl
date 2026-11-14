@@ -10,16 +10,19 @@ Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
 PiAISDK = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 PiAgentCore = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
 PiCodingAgent = "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d"
+PiDurable = "79c26386-9e08-408e-ae97-6364a471a2ed"
 
 [sources]
 PiAISDK = {path = "PiAISDK"}
 PiAgentCore = {path = "PiAgentCore"}
 PiCodingAgent = {path = "PiCodingAgent"}
+PiDurable = {path = "PiDurable"}
 
 [compat]
 PiAISDK = "0.2"
 PiAgentCore = "0.2"
 PiCodingAgent = "0.2"
+PiDurable = "0.1"
 julia = "1.13"
 
 [extras]

@@ -26,7 +26,11 @@ struct ProviderSpec
     auth::Symbol
     headers::Dict{String,String}
     models::Vector{Model}
+    fetch_deferred::Union{Nothing,Function}
+    cancel_deferred::Union{Nothing,Function}
 end
+ProviderSpec(id, api, base_url, env, auth, headers, models) =
+    ProviderSpec(id, api, base_url, env, auth, headers, models, nothing, nothing)
 
 """
     PROVIDER_SPECS
@@ -42,6 +46,18 @@ const PROVIDER_SPECS = Dict{String,ProviderSpec}()
 Return the registration metadata for provider `id`, or `nothing`.
 """
 provider_spec(id::AbstractString) = get(PROVIDER_SPECS, String(id), nothing)
+
+"""Return the provider's `fetch_deferred` hook, or `nothing`."""
+function provider_fetch_deferred(id::AbstractString)
+    spec = provider_spec(id)
+    return spec === nothing ? nothing : spec.fetch_deferred
+end
+
+"""Return the provider's `cancel_deferred` hook, or `nothing`."""
+function provider_cancel_deferred(id::AbstractString)
+    spec = provider_spec(id)
+    return spec === nothing ? nothing : spec.cancel_deferred
+end
 
 """
     register_provider!(api, f; model=nothing, models=Model[], id=nothing,
@@ -66,7 +82,9 @@ function register_provider!(api::AbstractString, f::Function; model::Union{Nothi
                             models::AbstractVector{Model}=Model[], id::Union{Nothing,AbstractString}=nothing,
                             base_url::Union{Nothing,AbstractString}=nothing,
                             env::AbstractDict=Dict{String,Vector{String}}(),
-                            auth::Symbol=:api_key, headers::AbstractDict=Dict{String,String}())
+                            auth::Symbol=:api_key, headers::AbstractDict=Dict{String,String}(),
+                            fetch_deferred::Union{Nothing,Function}=nothing,
+                            cancel_deferred::Union{Nothing,Function}=nothing)
     api_name = String(api)
     PROVIDERS[api_name] = f
     registered = Model[]
@@ -88,7 +106,7 @@ function register_provider!(api::AbstractString, f::Function; model::Union{Nothi
             Dict{String,Vector{String}}(String(k) => String[String(x) for x in v] for (k, v) in env),
             auth,
             Dict{String,String}(String(k) => String(v) for (k, v) in headers),
-            copy(registered),
+            copy(registered), fetch_deferred, cancel_deferred,
         )
     end
     return nothing

@@ -24,6 +24,7 @@ Upstream ships one npm package per layer; PiKit mirrors that mapping:
 | `PiAISDK` | `@earendil-works/pi-ai` | `HTTP`/`JSON` + stdlib only | [sdk.md](sdk.md) |
 | `PiAgentCore` | `@earendil-works/pi-agent-core` | depends on `PiAISDK` | [agent-core.md](agent-core.md) |
 | `PiCodingAgent` | `@earendil-works/pi-coding-agent` (library part) | tools, session, compaction, runtime | [coding-agent.md](coding-agent.md) |
+| `PiDurable` | `@earendil-works/pi-durable` | JSONL format-1 subset; codemode/images/env/tool-search excluded | [durable.md](durable.md) |
 | `PiKit` | `@earendil-works/pi-coding-agent` (CLI/aggregate part) | `print`/`json`/`rpc`/`repl`, config, log sink | [pikit.md](pikit.md) |
 
 Upstream exports CLI parsing from the `pi-coding-agent` package root
@@ -49,6 +50,9 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 | `openrouter-images` | ported (non-streaming, data URLs) | `PiAISDK/test/ai/images.jl` |
 | OpenAI Decisions and llama.cpp classifiers | ported | `PiAISDK/test/ai/classifiers.jl` |
 | OAuth login (`anthropic`, `openai`), credential store, `pikit auth` | ported | `PiAISDK/test/ai/credentials_store.jl`, `PiAISDK/test/ai/oauth.jl`, `test/coding/auth_cli.jl` |
+| Durable JSONL format-1 store, atomic commits, tasks, replay, deferred polling | ported subset | `PiDurable/test/storage/jsonl.jl`, `PiDurable/test/harness/*` |
+| Session failed messages, explicit `context_edit`, `custom_message`, compaction details | ported | `PiCodingAgent/test/coding/custom_message.jl`, `test/coding/compaction.jl` |
+| `DeferredHandle` and provider deferred capabilities | ported wire type/capability | `PiAISDK/test/ai/json_codec.jl` |
 | `faux` provider | ported | `PiAISDK/test/ai/faux.jl` |
 | Agent loop, hooks, parallel tools, queues, abort, listeners | ported | `PiAgentCore/test/agent_core/*` |
 | `read/bash/powershell/edit/write/grep/find/ls` | ported (grep via `ripgrep_jll`, find via `fd_jll`) | `PiCodingAgent/test/coding/*` |
@@ -76,6 +80,14 @@ recorded here before release, one row per provider:
 | Mistral / — | not run | — | needs `MISTRAL_API_KEY` |
 | OpenRouter image / — | not run | — | needs `OPENROUTER_API_KEY` |
 | Classifier / — | not run | — | needs a Decisions key or local llama-server |
+
+## 2B interoperability
+
+The JSONL fixture in `PiDurable/test/fixtures/format1/` is synthesized from the
+upstream format-1 contract, not a copy of an upstream-generated store. Opening
+an upstream-produced store with `JsonlStorage` (task 1.3) and opening a PiKit
+store with upstream `pi-durable` (task 8.1) remain manual gates and were not
+executed in this environment.
 
 ## Open items
 

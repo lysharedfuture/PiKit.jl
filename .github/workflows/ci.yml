@@ -25,7 +25,7 @@ jobs:
       fail-fast: false
       matrix:
         julia-version: ['1.13', '1']
-        package: ['PiAISDK', 'PiAgentCore', 'PiCodingAgent', '.']
+        package: ['PiAISDK', 'PiAgentCore', 'PiDurable', 'PiCodingAgent', '.']
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
@@ -75,6 +75,9 @@ jobs:
           - package: PiCodingAgent
             dir: PiCodingAgent/src
             name: picodingagent
+          - package: PiDurable
+            dir: PiDurable/src
+            name: pidurable
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2

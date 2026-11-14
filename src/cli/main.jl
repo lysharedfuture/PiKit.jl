@@ -121,6 +121,13 @@ function build_runtime(opts::CLIOptions)
         append_system_prompt=isempty(opts.append_system_prompt) ? nothing : join(opts.append_system_prompt, "\n\n"),
         no_context_files=opts.no_context_files, trusted=trusted,
         agent_dir=default_agent_dir(), api_key=opts.api_key)
+    if opts.durable_store !== nothing
+        durable = PiDurable.open_harness(opts.durable_store; fsync=opts.durable_fsync,
+                                          read_only=opts.durable_read_only)
+        session.durable = durable
+        session.durable_read_only = opts.durable_read_only
+        opts.durable_read_only || PiDurable.resume!(durable)
+    end
     if opts.fork !== nothing
         forked = fork_session(sm, opts.fork, cwd)
         close!(sm)
@@ -183,6 +190,9 @@ function cli_main(args)
         println(stderr, "Error: ", sprint(showerror, err))
         return 1
     finally
-        session === nothing || close!(session)
+        if session !== nothing
+            session.durable === nothing || PiDurable.close!(session.durable)
+            close!(session)
+        end
     end
 end

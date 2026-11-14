@@ -1,8 +1,8 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.3"
+julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "d3e2fb4232fbe37bf7c41b22b076a7acb7df910e"
+project_hash = "7ab2d82cebcb46c979d7d2c5bdbd1265d5f6e9be"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -123,7 +123,7 @@ version = "2.28.1010+0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.10.20"
+version = "2026.11.5"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
@@ -170,8 +170,14 @@ path = "PiCodingAgent"
 uuid = "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d"
 version = "0.2.0"
 
+[[deps.PiDurable]]
+deps = ["Dates", "Logging", "PiAISDK", "PiAgentCore", "Random", "UUIDs"]
+path = "PiDurable"
+uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
+version = "0.1.0"
+
 [[deps.PiKit]]
-deps = ["Base64", "Dates", "Logging", "PiAISDK", "PiAgentCore", "PiCodingAgent"]
+deps = ["Base64", "Dates", "Logging", "PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"]
 path = "."
 uuid = "31a94650-92d9-47a7-b751-fcb2edf0c25a"
 version = "0.2.0"

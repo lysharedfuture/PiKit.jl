@@ -1,0 +1,27 @@
+name = "PiDurable"
+uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
+authors = ["PiKit contributors"]
+version = "0.1.0"
+
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+PiAISDK = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
+PiAgentCore = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
+UUIDs = "cf7118a7-6976-5b1a-9a39-7adc72f591a4"
+
+[sources]
+PiAISDK = {path = "../PiAISDK"}
+PiAgentCore = {path = "../PiAgentCore"}
+
+[compat]
+PiAISDK = "0.2"
+PiAgentCore = "0.2"
+julia = "1.13"
+
+[extras]
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test"]

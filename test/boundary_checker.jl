@@ -6,6 +6,7 @@
     uuid = "$(name == "PiAISDK" ? "9de19040-de4d-4d6c-8f46-3781ce430fcc" :
              name == "PiAgentCore" ? "d1542b5d-b113-412f-adf4-78ec6fbb7806" :
              name == "PiCodingAgent" ? "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d" :
+             name == "PiDurable" ? "79c26386-9e08-408e-ae97-6364a471a2ed" :
              "31a94650-92d9-47a7-b751-fcb2edf0c25a")"
     version = "0.2.0"
     $(isempty(deps) ? "" : "[deps]\n" * join(["$(d) = \"$(d)\"" for d in deps], "\n"))
@@ -18,8 +19,10 @@
              "module PiAgentCore\nusing PiAISDK\nusing Logging\nexport g\ng() = PiAISDK.f()\nend\n"),
             ("PiCodingAgent", ["PiAISDK", "PiAgentCore"],
              "module PiCodingAgent\nusing PiAISDK\nusing PiAgentCore\nexport h\nh() = PiAgentCore.g()\nend\n"),
-            ("PiKit", ["PiAISDK", "PiAgentCore", "PiCodingAgent"],
-             "module PiKit\nimport PiAISDK\nimport PiAgentCore\nimport PiCodingAgent\nexport main\nmain() = 0\nend\n"),
+            ("PiDurable", ["PiAISDK", "PiAgentCore"],
+             "module PiDurable\nusing PiAISDK\nusing PiAgentCore\nexport d\nd() = 1\nend\n"),
+            ("PiKit", ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"],
+             "module PiKit\nimport PiAISDK\nimport PiAgentCore\nimport PiCodingAgent\nimport PiDurable\nexport main\nmain() = 0\nend\n"),
         ]
             root = name == "PiKit" ? dir : joinpath(dir, name)
             mkpath(joinpath(root, "src"))

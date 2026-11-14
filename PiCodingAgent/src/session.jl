@@ -165,6 +165,24 @@ struct ContextEditEntry <: AbstractSessionEntry
 end
 
 """
+    CustomMessageEntry(id, parent_id, timestamp, custom_type, content, display, details, extra)
+
+Minimal custom message entry accepted by the 2B session format. It projects to
+a model-visible `UserMessage`; `custom_type`, `display` and `details` stay in
+the session and are not sent to the model.
+"""
+struct CustomMessageEntry <: AbstractSessionEntry
+    id::String
+    parent_id::Union{Nothing,String}
+    timestamp::String
+    custom_type::String
+    content::Any
+    display::Bool
+    details::Any
+    extra::Dict{String,Any}
+end
+
+"""
     SessionInfoEntry(id, parent_id, timestamp, name, extra)
 
 Stores session metadata such as its display name.
@@ -363,6 +381,14 @@ function entry_to_json(e::ContextEditEntry)
     d["timestamp"] = e.timestamp; d["targetId"] = e.target_id; d["replacement"] = e.replacement
     return d
 end
+function entry_to_json(e::CustomMessageEntry)
+    d = Dict{String,Any}(e.extra)
+    d["type"] = "custom_message"; d["id"] = e.id; d["parentId"] = e.parent_id
+    d["timestamp"] = e.timestamp; d["customType"] = e.custom_type
+    d["content"] = e.content; d["display"] = e.display
+    e.details === nothing || (d["details"] = e.details)
+    return d
+end
 function entry_to_json(e::SessionInfoEntry)
     d = Dict{String,Any}(e.extra)
     d["type"] = "session_info"; d["id"] = e.id; d["parentId"] = e.parent_id
@@ -379,6 +405,7 @@ const ENTRY_KNOWN_KEYS = Dict(
     "usage" => Set(["type", "id", "parentId", "timestamp", "kind", "provider", "model", "usage", "note"]),
     "compaction" => Set(["type", "id", "parentId", "timestamp", "summary", "firstKeptEntryId", "tokensBefore", "systemMessage", "usage", "details", "fromHook"]),
     "context_edit" => Set(["type", "id", "parentId", "timestamp", "targetId", "replacement"]),
+    "custom_message" => Set(["type", "id", "parentId", "timestamp", "customType", "content", "display", "details"]),
     "session_info" => Set(["type", "id", "parentId", "timestamp", "name"]),
 )
 
@@ -432,6 +459,11 @@ function entry_from_json(d)
         return ContextEditEntry(String(id), parent_id, String(timestamp),
                                 String(get(d, "targetId", "")), get(d, "replacement", nothing),
                                 _entry_extra(d, typ))
+    elseif typ == "custom_message"
+        return CustomMessageEntry(String(id), parent_id, String(timestamp),
+                                  String(get(d, "customType", "")), get(d, "content", ""),
+                                  Bool(get(d, "display", true)), get(d, "details", nothing),
+                                  _entry_extra(d, typ))
     elseif typ == "session_info"
         return SessionInfoEntry(String(id), parent_id, String(timestamp), get(d, "name", nothing),
                                 _entry_extra(d, typ))
@@ -591,6 +623,7 @@ _with_id(e::ThinkingLevelChangeEntry, id) = ThinkingLevelChangeEntry(id, e.paren
 _with_id(e::UsageEntry, id) = UsageEntry(id, e.parent_id, e.timestamp, e.kind, e.provider, e.model, e.usage, e.note, e.extra)
 _with_id(e::CompactionEntry, id) = CompactionEntry(id, e.parent_id, e.timestamp, e.summary, e.first_kept_entry_id, e.tokens_before, e.system_message, e.usage, e.details, e.from_hook, e.extra)
 _with_id(e::ContextEditEntry, id) = ContextEditEntry(id, e.parent_id, e.timestamp, e.target_id, e.replacement, e.extra)
+_with_id(e::CustomMessageEntry, id) = CustomMessageEntry(id, e.parent_id, e.timestamp, e.custom_type, e.content, e.display, e.details, e.extra)
 _with_id(e::SessionInfoEntry, id) = SessionInfoEntry(id, e.parent_id, e.timestamp, e.name, e.extra)
 _with_id(e::UnknownEntry, id) = e
 _with_id(e, id) = e
@@ -601,6 +634,7 @@ _with_parent(e::ThinkingLevelChangeEntry, p) = ThinkingLevelChangeEntry(e.id, p,
 _with_parent(e::UsageEntry, p) = UsageEntry(e.id, p, e.timestamp, e.kind, e.provider, e.model, e.usage, e.note, e.extra)
 _with_parent(e::CompactionEntry, p) = CompactionEntry(e.id, p, e.timestamp, e.summary, e.first_kept_entry_id, e.tokens_before, e.system_message, e.usage, e.details, e.from_hook, e.extra)
 _with_parent(e::ContextEditEntry, p) = ContextEditEntry(e.id, p, e.timestamp, e.target_id, e.replacement, e.extra)
+_with_parent(e::CustomMessageEntry, p) = CustomMessageEntry(e.id, p, e.timestamp, e.custom_type, e.content, e.display, e.details, e.extra)
 _with_parent(e::SessionInfoEntry, p) = SessionInfoEntry(e.id, p, e.timestamp, e.name, e.extra)
 _with_parent(e, p) = e
 
@@ -626,6 +660,65 @@ function append_message!(sm::SessionManager, message::PiAISDK.AbstractMessage; t
         throw(ArgumentError("refusing to persist a pending assistant message"))
     end
     return append_entry!(sm, MessageEntry("", sm.leaf_id, timestamp, message, Dict{String,Any}()))
+end
+
+"""
+    append_custom_message!(sm, custom_type, content; display=true, details=nothing, timestamp=now_iso())
+
+Append a [`CustomMessageEntry`](@ref) to the active branch.
+"""
+function append_custom_message!(sm::SessionManager, custom_type::AbstractString, content;
+                                display::Bool=true, details=nothing, timestamp=now_iso())
+    return append_entry!(sm, CustomMessageEntry("", sm.leaf_id, timestamp,
+        String(custom_type), content, display, details, Dict{String,Any}()))
+end
+
+function _normalize_edit_content(target::AbstractSessionEntry, content)
+    if content isa AbstractString
+        if target isa CustomMessageEntry
+            return String(content)
+        elseif target isa MessageEntry && target.message isa PiAISDK.UserMessage
+            return content  # user messages keep string form
+        else
+            return Any[Dict{String,Any}("type" => "text", "text" => String(content))]
+        end
+    end
+    content isa AbstractVector ||
+        throw(ArgumentError("context_edit replacement.content must be a string or content array"))
+    return Any[Dict{String,Any}(String(k) => plain(v) for (k, v) in c) for c in content]
+end
+
+"""
+    append_context_edit!(sm, target_id, replacement; timestamp=now_iso())
+
+Append an explicit context edit for a target on the active branch. `replacement`
+is `nothing` (omit) or a dictionary with a `content` string/content array.
+"""
+function append_context_edit!(sm::SessionManager, target_id::AbstractString, replacement;
+                              timestamp=now_iso())
+    chain = _path_from_leaf(sm)
+    target = findfirst(e -> e.id == String(target_id), chain)
+    target === nothing && throw(ArgumentError("context_edit target is not on the active branch: $target_id"))
+    target_entry = chain[target]
+    editable = target_entry isa CustomMessageEntry ||
+        (target_entry isa MessageEntry && (target_entry.message isa PiAISDK.UserMessage ||
+         target_entry.message isa PiAISDK.AssistantMessage ||
+         target_entry.message isa PiAISDK.ToolResultMessage))
+    editable || throw(ArgumentError("context_edit target type is not editable: $(typeof(target_entry))"))
+    normalized = if replacement === nothing
+        nothing
+    else
+        replacement isa AbstractDict && haskey(replacement, "content") ||
+            throw(ArgumentError("context_edit replacement must be nothing or contain content"))
+        Dict{String,Any}("content" => _normalize_edit_content(target_entry, replacement["content"]))
+    end
+    for e in reverse(chain)
+        e isa ContextEditEntry && e.target_id == String(target_id) || continue
+        e.replacement == normalized && return e
+        break
+    end
+    return append_entry!(sm, ContextEditEntry("", sm.leaf_id, timestamp, String(target_id),
+                                              normalized, Dict{String,Any}()))
 end
 
 """
@@ -675,17 +768,47 @@ function _has_tool_results_for(messages, assistant::PiAISDK.AssistantMessage)
     return PiAISDK.ToolResultMessage[m for m in messages if m isa PiAISDK.ToolResultMessage && m.tool_call_id in call_ids]
 end
 
+function _edit_content(content)
+    content isa AbstractString && return String(content)
+    content isa AbstractVector || throw(ArgumentError("context_edit content must be string or array"))
+    return PiAISDK.AbstractContent[PiAISDK.content_from_json(c) for c in content]
+end
+
+function _apply_edit(message::PiAISDK.AbstractMessage, replacement)
+    replacement === nothing && return nothing
+    content = _edit_content(replacement["content"])
+    if message isa PiAISDK.UserMessage
+        return PiAISDK.UserMessage(content; timestamp=message.timestamp, extra=message.extra)
+    elseif message isa PiAISDK.AssistantMessage
+        return PiAISDK.AssistantMessage(PiAISDK.as_content(content);
+            api=message.api, provider=message.provider, model=message.model,
+            response_model=message.response_model, response_id=message.response_id,
+            usage=message.usage, stop_reason=message.stop_reason,
+            error_message=message.error_message,
+            provider_thinking_level=message.provider_thinking_level,
+            thinking_level=message.thinking_level, timestamp=message.timestamp,
+            duration_ms=message.duration_ms, extra=message.extra, deferred=message.deferred)
+    elseif message isa PiAISDK.ToolResultMessage
+        return PiAISDK.ToolResultMessage(message.tool_call_id, message.tool_name,
+            PiAISDK.as_content(content); details=message.details, usage=message.usage,
+            is_error=message.is_error, timestamp=message.timestamp,
+            duration_ms=message.duration_ms, extra=message.extra)
+    end
+    return message
+end
+
 """
     build_context(sm::SessionManager; include_system::Bool=true)
 
-Reconstruct the model message history for the active branch of a session:
-apply context edits, honor the latest compaction entry, and drop tool results
-whose originating tool calls were removed.
+Reconstruct the model message history for the active branch: apply explicit
+`context_edit` replacements, honor the latest compaction entry, project
+`custom_message` entries to user messages, and keep tool results unless they
+are explicitly excluded.
 
 # Arguments
 - `sm::SessionManager`: session to read.
-- `include_system::Bool`: accepted for API compatibility and currently unused;
-  stored system messages are always included.
+- `include_system::Bool`: retained for API compatibility; stored system
+  messages are always included.
 
 # Returns
 `Vector{PiAISDK.AbstractMessage}`.
@@ -693,22 +816,29 @@ whose originating tool calls were removed.
 function build_context(sm::SessionManager; include_system::Bool=true)
     chain = _path_from_leaf(sm)
     edits = Dict{String,Any}()
-    for e in sm.entries
+    for e in chain
         e isa ContextEditEntry && (edits[e.target_id] = e.replacement)
     end
     selected = Tuple{Union{Nothing,String},PiAISDK.AbstractMessage}[]
     compaction_idx = findlast(e -> e isa CompactionEntry, chain)
-    if compaction_idx === nothing
-        for e in chain
-            e isa MessageEntry && push!(selected, (e.id, e.message))
+    function add_entries!(indices)
+        for i in indices
+            e = chain[i]
+            if e isa MessageEntry
+                push!(selected, (e.id, e.message))
+            elseif e isa CustomMessageEntry
+                push!(selected, (e.id, PiAISDK.UserMessage(_edit_content(e.content);
+                    timestamp=Int(time_millis()), extra=Dict{String,Any}())))
+            end
         end
+    end
+    if compaction_idx === nothing
+        add_entries!(1:length(chain))
     else
         comp = chain[compaction_idx]::CompactionEntry
         start_idx = findfirst(e -> e.id == comp.first_kept_entry_id, chain)
         if start_idx === nothing
-            for e in chain
-                e isa MessageEntry && push!(selected, (e.id, e.message))
-            end
+            add_entries!(1:length(chain))
         else
             comp.system_message === nothing || push!(selected, (nothing, comp.system_message))
             push!(selected, (nothing, CompactionSummaryMessage(comp.summary; tokens_before=comp.tokens_before)))
@@ -718,30 +848,17 @@ function build_context(sm::SessionManager; include_system::Bool=true)
                 comp.system_message !== nothing && e.message isa PiAISDK.SystemMessage && continue
                 push!(selected, (e.id, e.message))
             end
-            for i in (compaction_idx + 1):length(chain)
-                e = chain[i]
-                e isa MessageEntry && push!(selected, (e.id, e.message))
-            end
-        end
-    end
-    omitted = Set{String}(k for (k, v) in edits if v === nothing)
-    tool_ids = Set{String}()
-    if !isempty(omitted)
-        by_id = _entries_by_id(sm)
-        for id in omitted
-            entry = get(by_id, id, nothing)
-            entry isa MessageEntry || continue
-            if entry.message isa PiAISDK.AssistantMessage
-                for c in entry.message.content
-                    c isa PiAISDK.ToolCall && push!(tool_ids, c.id)
-                end
-            end
+            add_entries!((compaction_idx + 1):length(chain))
         end
     end
     out = PiAISDK.AbstractMessage[]
     for (id, message) in selected
-        id !== nothing && id in omitted && continue
-        message isa PiAISDK.ToolResultMessage && message.tool_call_id in tool_ids && continue
+        if id !== nothing && haskey(edits, id)
+            replacement = edits[id]
+            replacement === nothing && continue
+            message = _apply_edit(message, replacement)
+            message === nothing && continue
+        end
         push!(out, message)
     end
     return out

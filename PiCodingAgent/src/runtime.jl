@@ -46,6 +46,8 @@ mutable struct AgentSession
     abort_requested::Bool
     agent_dir::String
     api_key::Union{Nothing,String}
+    durable::Any
+    durable_read_only::Bool
 end
 
 """
@@ -178,7 +180,7 @@ function create_agent_session(; cwd::String=pwd(), model::PiAISDK.Model, session
     session = AgentSession(PiAgentCore.Agent(model=model), session_manager, String(cwd), model,
                            thinking_level, tools, auto_compaction, retry, settings,
                            Function[], ReentrantLock(), nothing, 0, false, false, false,
-                           agent_dir, api_key)
+                           agent_dir, api_key, nothing, false)
     history = build_context(session_manager)
     if isempty(history) || !(history[1] isa PiAISDK.SystemMessage)
         sys = _system_message_for(session; system_prompt=system_prompt,
@@ -213,7 +215,7 @@ end
 
 function _persist_message!(s::AgentSession, msg)
     if msg isa PiAISDK.AssistantMessage
-        msg.stop_reason in ("error", "aborted", "pending") && return
+        msg.stop_reason == "pending" && return
     end
     entry = append_message!(s.session, msg)
     emit_session(s, (type="entry_appended", entry=entry_to_json(entry)))
@@ -267,6 +269,7 @@ prompt!(session, "What does src/PiCodingAgent.jl export?")
 ```
 """
 function prompt!(s::AgentSession, text::AbstractString; images=PiAISDK.ImageContent[])
+    s.durable_read_only && throw(ArgumentError("durable store is read-only"))
     s.agent.state.model = s.model
     s.agent.state.thinking_level = s.thinking_level
     s.abort_requested = false
@@ -278,6 +281,7 @@ function prompt!(s::AgentSession, text::AbstractString; images=PiAISDK.ImageCont
 end
 
 function prompt!(s::AgentSession, messages::AbstractVector{<:PiAISDK.AbstractMessage})
+    s.durable_read_only && throw(ArgumentError("durable store is read-only"))
     s.abort_requested = false
     s.retry_attempt = 0
     s.overflow_recovered = false
@@ -302,6 +306,35 @@ function continue!(s::AgentSession)
     s.last_assistant = nothing
     PiAgentCore.continue!(s.agent)
     return finish_run!(s)
+end
+
+function _exclude_failed_assistant!(s::AgentSession, last::PiAISDK.AssistantMessage)
+    chain = _path_from_leaf(s.session)
+    assistant_entry = nothing
+    for e in reverse(chain)
+        if e isa MessageEntry && e.message === last
+            assistant_entry = e
+            break
+        end
+    end
+    if assistant_entry === nothing
+        for e in reverse(chain)
+            if e isa MessageEntry && e.message isa PiAISDK.AssistantMessage &&
+               e.message.timestamp == last.timestamp && e.message.stop_reason == last.stop_reason
+                assistant_entry = e
+                break
+            end
+        end
+    end
+    assistant_entry === nothing && throw(ErrorException("failed assistant entry not found in session"))
+    append_context_edit!(s.session, assistant_entry.id, nothing)
+    tool_ids = Set{String}(c.id for c in last.content if c isa PiAISDK.ToolCall)
+    for e in chain
+        e isa MessageEntry && e.message isa PiAISDK.ToolResultMessage || continue
+        e.message.tool_call_id in tool_ids || continue
+        append_context_edit!(s.session, e.id, nothing)
+    end
+    return nothing
 end
 
 function _drop_last_error_assistant!(s::AgentSession)
@@ -343,6 +376,11 @@ function finish_run!(s::AgentSession)
                 emit_session(s, (type="agent_settled", aborted=false))
                 return nothing
             end
+            try
+                _exclude_failed_assistant!(s, last)
+            catch err
+                @error "failed to append explicit overflow exclusions" _group=LOG_TAG exception=(err, catch_backtrace())
+            end
             _drop_last_error_assistant!(s)
             s.last_assistant = nothing
             PiAgentCore.continue!(s.agent)
@@ -360,6 +398,11 @@ function finish_run!(s::AgentSession)
                                  finalError=something(last.error_message, "Request aborted")))
                 emit_session(s, (type="agent_settled", aborted=true))
                 return nothing
+            end
+            try
+                _exclude_failed_assistant!(s, last)
+            catch err
+                @error "failed to append explicit retry exclusions" _group=LOG_TAG exception=(err, catch_backtrace())
             end
             _drop_last_error_assistant!(s)
             s.last_assistant = nothing
@@ -404,7 +447,8 @@ compact!(session)
 ```
 """
 function compact!(s::AgentSession; reason::String="manual", instructions=nothing,
-                  keep_recent_tokens=nothing, reserve_tokens=nothing)
+                  keep_recent_tokens=nothing, reserve_tokens=nothing,
+                  from_hook::Bool=false, details=nothing)
     s.is_compacting = true
     try
         opts = _stream_options(s, s.agent.signal)
@@ -412,7 +456,8 @@ function compact!(s::AgentSession; reason::String="manual", instructions=nothing
         reserve = something(reserve_tokens, get(s.settings, "reserveTokens", 16384))
         return compact!(s.session, s.model, opts, s.retry; reason=reason,
                         keep_recent_tokens=keep, reserve_tokens=reserve,
-                        signal=s.agent.signal, emit=ev -> emit_session(s, ev))
+                        signal=s.agent.signal, emit=ev -> emit_session(s, ev),
+                        from_hook=from_hook, details=details)
     finally
         s.is_compacting = false
     end

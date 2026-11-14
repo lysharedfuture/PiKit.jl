@@ -16,6 +16,7 @@ using Logging
 include("logging.jl")
 
 using PiCodingAgent
+import PiDurable
 using PiAISDK: all_models, find_model, json_parse, json_write, load_faux_responses,
             register_faux_provider!
 import PiAISDK

@@ -37,6 +37,9 @@ Base.@kwdef mutable struct CLIOptions
     fork::Union{Nothing,String} = nothing
     session_dir::Union{Nothing,String} = nothing
     no_session::Bool = false
+    durable_store::Union{Nothing,String} = nothing
+    durable_read_only::Bool = false
+    durable_fsync::Bool = false
     name::Union{Nothing,String} = nothing
     system_prompt::Union{Nothing,String} = nothing
     append_system_prompt::Vector{String} = String[]
@@ -101,6 +104,13 @@ function _assign_option!(opts::CLIOptions, arg::String, args, i)
         v, i = _need_value(args, i, arg); opts.session_dir = v
     elseif arg == "--no-session"
         opts.no_session = true
+    elseif arg == "--durable-store"
+        v, i = _need_value(args, i, arg)
+        opts.durable_store = v
+    elseif arg == "--durable-read-only"
+        opts.durable_read_only = true
+    elseif arg == "--durable-fsync"
+        opts.durable_fsync = true
     elseif arg == "-n" || arg == "--name"
         v, i = _need_value(args, i, arg); opts.name = v
     elseif arg == "--system-prompt"
@@ -178,6 +188,12 @@ function parse_cli(args)
     opts.session_id === nothing ||
         occursin(r"^[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?$", opts.session_id) ||
         throw(CLIError("Invalid session id: $(opts.session_id)"))
+    if opts.durable_store === nothing
+        (opts.durable_read_only || opts.durable_fsync) &&
+            throw(CLIError("--durable-read-only and --durable-fsync require --durable-store"))
+    elseif isempty(strip(opts.durable_store))
+        throw(CLIError("Missing value for --durable-store"))
+    end
     return opts
 end
 

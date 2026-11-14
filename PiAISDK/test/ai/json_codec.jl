@@ -40,3 +40,17 @@
 
     @test_throws ArgumentError AI.message_from_json(Dict{String,Any}("role" => "nope"))
 end
+
+@testset "deferred handle codec" begin
+    h = AI.DeferredHandle("p", "m", "a", "h1"; expires_at=123, poll_after_ms=50,
+                          data=Dict("k" => "v"))
+    msg = AI.AssistantMessage(AI.AbstractContent[]; stop_reason="deferred", deferred=h)
+    d = AI.message_to_json(msg)
+    @test d["deferred"]["id"] == "h1"
+    @test d["deferred"]["pollAfterMs"] == 50
+    back = AI.message_from_json(d)
+    @test back.deferred isa AI.DeferredHandle
+    @test back.deferred.data["k"] == "v"
+    @test back.deferred.expires_at == 123
+    @test_throws ArgumentError AI.AssistantMessage(AI.AbstractContent[]; stop_reason="stop", deferred=h)
+end

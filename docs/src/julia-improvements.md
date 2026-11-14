@@ -181,11 +181,31 @@
 
 ### 2B-01 持久存储格式与单写者
 
+- 上游：packages/durable/docs/spec.md:1
+- 观察：上游 JSONL format 1 用 `main.jsonl` commit marker 加 task/doc sidecar；只有 marker 落盘后的状态可见，末尾残行可截断，完整坏行必须拒绝打开；单写者。
+- Julia 方案：`PiDurable.JsonlStorage` 实现 marker/sidecar、`fsync` 选项、末尾残行截断、完整行校验与 `StoreLockedError`/`StoreCorruptError`；打开时扫描 record 推导 max id/seq；`MemoryStorage` 共用行为。锁为 `.lock` 目录 + PID 探测，崩溃残留可强制清理。格式子集已落地；上游真实 fixture 互操作仍需手工验证。
+- 结论：采纳
+
 ### 2B-02 effect 三明治与 replay 策略
+
+- 上游：packages/durable/docs/spec.md:1
+- 观察：外部 effect 必须在事务外执行，顺序为“提交意图 → 执行 → 提交结果”；`replay=never` 在结果未知时不得重跑，`safe` 可复用已提交结果或重跑。
+- Julia 方案：`PiAgentCore.Tool` 新增 `replay`/`output_schema`；`PiDurable` 工具任务先持久化 intent，再执行，最后提交 result；`:never` 遇到 intent 无 result 直接失败为“outcome unknown”，`:safe` 复用 checkpoint 或重跑；`output_schema` 不进入 provider declaration。
+- 结论：采纳
 
 ### 2B-03 deferred 轮询与崩溃恢复
 
+- 上游：packages/ai/src/types.ts:1
+- 观察：deferred 响应携带 provider 侧 handle，durable 任务持久化 handle 与下次轮询时间，重启后按 provider 能力继续或取消；崩溃注入用可重复的进程退出点验证恢复。
+- Julia 方案：`PiAISDK` 增加 `DeferredHandle`/`AssistantMessage.deferred` 与 provider `fetch_deferred`/`cancel_deferred` 能力位；`PiDurable` generation 任务持久化 `deferred`/`pollAt`，重启后轮询，达到上限调用 cancel；`PIKIT_DURABLE_CRASH_POINT` 覆盖 marker/sidecar/tool/deferred 阶段，子进程验证“marker 前崩溃不可见”。当前 generation 停在 handler 级，尚未接入完整 agent turn。
+- 结论：采纳
+
 ### 2B-04 文档事务子集与 chord 替代
+
+- 上游：packages/durable/src/documents.ts:1
+- 观察：上游文档由 chord 提供定义、版本、草稿、读后写与观察；完整移植会引入对象运行时与 codemode 等超范围能力。
+- Julia 方案：`PiDurable.Documents` 提供 `DocumentDef`、`DocTransaction`、版本检查、事务内读后写、回滚与整值提交；提供 `pi.agent`/`pi.provider`/`pi.live`/`pi.inbox`/`pi.usage` 内置文档。不移植 chord，不支持的上游 delta 语义以整值或报错处理。
+- 结论：采纳
 
 ## 2C AI Provider 扩展
 

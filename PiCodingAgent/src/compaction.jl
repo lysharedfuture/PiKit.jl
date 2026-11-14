@@ -283,6 +283,27 @@ function summarize(model::PiAISDK.Model, messages, opts::PiAISDK.StreamOptions, 
     end
 end
 
+function _compaction_file_details(messages)
+    read_files = String[]
+    modified_files = String[]
+    for m in messages
+        m isa PiAISDK.AssistantMessage || continue
+        for c in m.content
+            c isa PiAISDK.ToolCall || continue
+            args = c.arguments isa AbstractDict ? c.arguments : Dict{String,Any}()
+            path = get(args, "path", get(args, "file_path", nothing))
+            path isa AbstractString || continue
+            if c.name in ("read",)
+                path in read_files || push!(read_files, String(path))
+            elseif c.name in ("write", "edit")
+                path in read_files || push!(read_files, String(path))
+                path in modified_files || push!(modified_files, String(path))
+            end
+        end
+    end
+    return Dict{String,Any}("readFiles" => read_files, "modifiedFiles" => modified_files)
+end
+
 """
     compact!(sm::SessionManager, model::PiAISDK.Model, opts::PiAISDK.StreamOptions,
              retry::RetryPolicy; reason="manual", keep_recent_tokens=20_000,
@@ -309,7 +330,8 @@ or fails.
 """
 function compact!(sm::SessionManager, model::PiAISDK.Model, opts::PiAISDK.StreamOptions,
                   retry::RetryPolicy; reason::String="manual", keep_recent_tokens=20_000,
-                  reserve_tokens=16_384, signal=nothing, emit=(ev)->nothing)
+                  reserve_tokens=16_384, signal=nothing, emit=(ev)->nothing,
+                  from_hook::Bool=false, details=nothing)
     messages = build_context(sm)
     tokens_before = estimate_context_tokens(messages)
     emit((type="compaction_start", reason=reason))
@@ -353,9 +375,10 @@ function compact!(sm::SessionManager, model::PiAISDK.Model, opts::PiAISDK.Stream
     if first_kept_id === nothing
         first_kept_id = entry_id
     end
+    compaction_details = details === nothing ? _compaction_file_details(messages) : details
     entry = append_entry!(sm, CompactionEntry(entry_id, sm.leaf_id, now_iso(), result.summary,
         first_kept_id, tokens_before, system_message, result.usage,
-        nothing, nothing, Dict{String,Any}()))
+        compaction_details, from_hook, Dict{String,Any}()))
     emit((type="compaction_end", reason=reason,
           result=(summary=result.summary, firstKeptEntryId=entry.first_kept_entry_id,
                   tokensBefore=tokens_before),

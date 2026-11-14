@@ -2,10 +2,12 @@
     import PiAISDK
     import PiAgentCore
     import PiCodingAgent
+    import PiDurable
 
     root = dirname(@__DIR__)
     packages = [(PiAISDK, "PiAISDK"), (PiAgentCore, "PiAgentCore"),
-                (PiCodingAgent, "PiCodingAgent"), (PiKit, "PiKit")]
+                (PiCodingAgent, "PiCodingAgent"), (PiDurable, "PiDurable"),
+                (PiKit, "PiKit")]
     for (mod, name) in packages
         @test isempty(setdiff(Base.Docs.undocumented_names(mod), [nameof(mod)]))
         dir = name == "PiKit" ? root : joinpath(root, name)

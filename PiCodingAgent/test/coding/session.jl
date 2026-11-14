@@ -44,7 +44,13 @@
     CA.append_message!(sm4, ast)
     CA.append_message!(sm4, AI.ToolResultMessage("call-1", "read", AI.AbstractContent[AI.TextContent("r")]))
     target_id = sm4.entries[2].id
-    CA.append_entry!(sm4, CA.ContextEditEntry("", sm4.leaf_id, CA.now_iso(), target_id, nothing, Dict{String,Any}()))
+    CA.append_context_edit!(sm4, target_id, nothing)
+    ctx4 = CA.build_context(sm4)
+    # replacement=null removes only the target; the tool result stays until explicitly excluded.
+    @test length(ctx4) == 2
+    @test ctx4[1] isa AI.UserMessage
+    @test ctx4[2] isa AI.ToolResultMessage
+    CA.append_context_edit!(sm4, sm4.entries[3].id, nothing)
     ctx4 = CA.build_context(sm4)
     @test length(ctx4) == 1
     @test ctx4[1] isa AI.UserMessage
