@@ -50,6 +50,7 @@
 
 ## 进行中 / In Progress
 
+- **0.2.0 注册材料**：`docs/src/release-0.2.0.md` 已准备版本顺序、Registrator 评论（含 release notes）、前置检查与安装验收；推送/PR/注册仍需明确确认。
 - **0.2.0 注册**：`PiAISDK` 的 General PR #175832 仍为 open（已通过 AutoMerge 判定，但有未带 `[noblock]` 的评审评论阻塞自动合并）；`PiAgentCore`、`PiCodingAgent`、`PiKit 0.2.0` 待前者合并后依次触发。2A 的 7.2/7.3 仍因此未完成。
 - **2C 收口**：实现、mock 测试与 docs 已完成；未完成 2.1 快照 harness、9.1 真实 provider 冒烟、9.3 `--phase 2 --strict`（被未实施的 2B/2D 阻塞）。
 - **发布流水线**：TagBot 已按 monorepo 配置四个 step（根 `vX.Y.Z`、子包 `<Package>-vX.Y.Z`）；Codecov 已用 OIDC 接入，但仓库尚未安装 Codecov App，上传暂报 `Repository not found`（CI 保持绿）。
