@@ -55,20 +55,50 @@ function _catalog_api_key(provider)
 end
 
 """
-    resolve_api_key(provider; cli_override=nothing, agent_dir=joinpath(homedir(), ".pikit", "agent")) -> Union{String,Nothing}
+    resolve_credential(provider; cli_override=nothing, agent_dir=...) -> (type, value)
 
-Resolve the API key for `provider`. Lookup order: `cli_override`, then
-`auth.json` files under `agent_dir` and `~/.pikit`, then the catalog `apiKey`,
-then the provider environment variable (`provider_api_key_hint`). Returns
-`nothing` when no key is found.
+Resolve `(auth_type, secret)` for `provider`, where `auth_type` is
+`"api_key"` or `"oauth"`. OAuth entries are refreshed when expired.
 """
-function resolve_api_key(provider::AbstractString; cli_override=nothing, agent_dir=joinpath(homedir(), ".pikit", "agent"))
-    cli_override !== nothing && !isempty(cli_override) && return String(cli_override)
+function resolve_credential(provider::AbstractString; cli_override=nothing,
+                            agent_dir=joinpath(homedir(), ".pikit", "agent"))
+    if cli_override !== nothing && !isempty(cli_override)
+        return ("api_key", String(cli_override))
+    end
     for path in _auth_paths(agent_dir)
-        key = _value_from_auth(_read_auth_file(path), provider)
-        key !== nothing && !isempty(key) && return key
+        data = _read_auth_file(path)
+        data === nothing && continue
+        entry = get(data, String(provider), nothing)
+        if entry isa AbstractDict && get(entry, "type", "") == "oauth"
+            token = oauth_access_token(provider; agent_dir=agent_dir)
+            return ("oauth", token)
+        end
+        key = _value_from_auth(data, provider)
+        key !== nothing && !isempty(key) && return ("api_key", key)
     end
     key = _catalog_api_key(provider)
-    key !== nothing && !isempty(key) && return key
-    return get(ENV, provider_api_key_hint(provider), nothing)
+    key !== nothing && !isempty(key) && return ("api_key", key)
+    env_key = get(ENV, provider_api_key_hint(provider), nothing)
+    return env_key === nothing ? (nothing, nothing) : ("api_key", env_key)
+end
+
+function credential_type(provider::AbstractString; agent_dir=joinpath(homedir(), ".pikit", "agent"))
+    for path in _auth_paths(agent_dir)
+        data = _read_auth_file(path)
+        data === nothing && continue
+        entry = get(data, String(provider), nothing)
+        entry isa AbstractDict && haskey(entry, "type") && return String(entry["type"])
+    end
+    return nothing
+end
+
+"""
+    resolve_api_key(provider; cli_override=nothing, agent_dir=joinpath(homedir(), ".pikit", "agent")) -> Union{String,Nothing}
+
+Resolve the secret for `provider`. Returns an OAuth access token (refreshed when
+expired) or an API key, or `nothing` when none is configured.
+"""
+function resolve_api_key(provider::AbstractString; cli_override=nothing, agent_dir=joinpath(homedir(), ".pikit", "agent"))
+    typ, value = resolve_credential(provider; cli_override=cli_override, agent_dir=agent_dir)
+    return value
 end

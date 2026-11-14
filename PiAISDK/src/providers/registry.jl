@@ -11,20 +11,85 @@ const PROVIDERS = Dict{String,Function}()
 const PROVIDER_MODELS = Dict{String,Vector{Model}}()
 
 """
-    register_provider!(api, f; model=nothing)
+    ProviderSpec
+
+Provider registration metadata: `id` (the `Model.provider` key), `api` (the
+`Model.api` adapter), optional `base_url`, environment variable names per
+credential kind, `auth` (`:api_key`, `:oauth` or `:none`), extra request
+`headers`, and the catalog `models` served by this provider.
+"""
+struct ProviderSpec
+    id::String
+    api::String
+    base_url::Union{Nothing,String}
+    env::Dict{String,Vector{String}}
+    auth::Symbol
+    headers::Dict{String,String}
+    models::Vector{Model}
+end
+
+"""
+    PROVIDER_SPECS
+
+Registry keyed by provider id (for example `"openai"` or `"azure"`). Multiple
+provider ids may share one api adapter.
+"""
+const PROVIDER_SPECS = Dict{String,ProviderSpec}()
+
+"""
+    provider_spec(id) -> Union{ProviderSpec,Nothing}
+
+Return the registration metadata for provider `id`, or `nothing`.
+"""
+provider_spec(id::AbstractString) = get(PROVIDER_SPECS, String(id), nothing)
+
+"""
+    register_provider!(api, f; model=nothing, models=Model[], id=nothing,
+                       base_url=nothing, env=Dict(), auth=:api_key, headers=Dict())
 
 Register the stream function `f(model, ctx, opts)` under the api name `api`.
-When `model` is given it is also recorded as a catalog entry for that api.
+When `model`/`models` are given they are also recorded as catalog entries for
+that api. When `id` is given, a [`ProviderSpec`](@ref) is stored under that
+provider id.
+
+Registration is idempotent for the api and the catalog: re-registering the
+same provider replaces its spec and never duplicates a `(provider, id)` model.
 
 # Arguments
 - `api`: api name used by `Model.api`.
 - `f`: function returning an `AssistantMessageEventStream`.
-- `model`: optional `Model` to register alongside.
+- `model`, `models`: catalog entries registered alongside the api.
+- `id`: provider id for the metadata record.
+- `base_url`, `env`, `auth`, `headers`: provider metadata.
 """
-function register_provider!(api::AbstractString, f::Function; model::Union{Nothing,Model}=nothing)
-    PROVIDERS[String(api)] = f
-    if model !== nothing
-        push!(get!(PROVIDER_MODELS, String(api), Model[]), model)
+function register_provider!(api::AbstractString, f::Function; model::Union{Nothing,Model}=nothing,
+                            models::AbstractVector{Model}=Model[], id::Union{Nothing,AbstractString}=nothing,
+                            base_url::Union{Nothing,AbstractString}=nothing,
+                            env::AbstractDict=Dict{String,Vector{String}}(),
+                            auth::Symbol=:api_key, headers::AbstractDict=Dict{String,String}())
+    api_name = String(api)
+    PROVIDERS[api_name] = f
+    registered = Model[]
+    model !== nothing && push!(registered, model)
+    append!(registered, models)
+    catalog = get!(PROVIDER_MODELS, api_name, Model[])
+    for m in registered
+        idx = findfirst(x -> x.provider == m.provider && x.id == m.id, catalog)
+        if idx === nothing
+            push!(catalog, m)
+        else
+            catalog[idx] = m
+        end
+    end
+    if id !== nothing
+        PROVIDER_SPECS[String(id)] = ProviderSpec(
+            String(id), api_name,
+            base_url === nothing ? nothing : String(base_url),
+            Dict{String,Vector{String}}(String(k) => String[String(x) for x in v] for (k, v) in env),
+            auth,
+            Dict{String,String}(String(k) => String(v) for (k, v) in headers),
+            copy(registered),
+        )
     end
     return nothing
 end
@@ -70,6 +135,10 @@ final = result(stream(model, ctx))  # stop_reason == "stop"
 ```
 """
 function stream(model::Model, ctx::LLMContext, opts::StreamOptions)
+    if model.type != "chat"
+        return error_event_stream(model,
+            "stream does not support model type $(model.type); use generate_image or classify")
+    end
     f = get(PROVIDERS, model.api, nothing)
     if f === nothing
         return error_event_stream(model, "Unknown provider api: $(model.api)")

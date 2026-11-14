@@ -12,6 +12,7 @@ const CA = PiKit.CodingAgent
 
 include("logging.jl")
 include("coding/cli.jl")
+include("coding/auth_cli.jl")
 include("coding/json_rpc.jl")
 include("coding/json_mode.jl")
 include("logging_audit.jl")

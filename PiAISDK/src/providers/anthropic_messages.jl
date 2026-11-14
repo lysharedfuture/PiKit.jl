@@ -282,12 +282,22 @@ function stream_anthropic(model::Model, ctx::LLMContext, opts::StreamOptions)
             replaced !== nothing && (body = replaced)
         end
         payload = json_write(body)
-        headers = merged_headers(Dict{String,String}(
-            "content-type" => "application/json",
-            "x-api-key" => something(opts.api_key, ""),
-            "anthropic-version" => "2023-06-01",
-            "user-agent" => "pikit/0.1.0",
-        ), opts.headers)
+        oauth = opts.auth_type == "oauth" || credential_type(model.provider) == "oauth"
+        auth_headers = oauth ?
+            Dict{String,String}(
+                "content-type" => "application/json",
+                "authorization" => "Bearer $(something(opts.api_key, ""))",
+                "anthropic-version" => "2023-06-01",
+                "anthropic-beta" => "claude-code-20250219,oauth-2025-04-20",
+                "user-agent" => "pikit/0.1.0",
+            ) :
+            Dict{String,String}(
+                "content-type" => "application/json",
+                "x-api-key" => something(opts.api_key, ""),
+                "anthropic-version" => "2023-06-01",
+                "user-agent" => "pikit/0.1.0",
+            )
+        headers = merged_headers(auth_headers, opts.headers)
         max_retries = max(0, opts.max_retries)
         attempt = 0
         last_error = nothing

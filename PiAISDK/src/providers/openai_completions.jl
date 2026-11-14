@@ -58,7 +58,7 @@ function build_openai_body(model::Model, ctx::LLMContext, opts::StreamOptions)
     body["model"] = model.id
     body["messages"] = Any[openai_message(m) for m in ctx.messages if openai_message(m) !== nothing]
     body["stream"] = true
-    retention = something(opts.cache_retention, "short")
+    retention = cache_mode(opts)
     if retention != "none" && opts.session_id !== nothing
         body["prompt_cache_key"] = first(opts.session_id, 64)
         if retention == "long" && _compat(model, "supportsLongCacheRetention", false)
@@ -82,6 +82,7 @@ function build_openai_body(model::Model, ctx::LLMContext, opts::StreamOptions)
         body["stream_options"] = Dict{String,Any}("include_usage" => true)
     end
     _compat(model, "zaiToolStream", false) && (body["tool_stream"] = true)
+    merge_sampling_params!(body, opts)
     return body
 end
 
@@ -264,6 +265,13 @@ function _consume_openai_stream(s, io, model, opts, partial, started::Ref{Bool})
             return
         end
         chunk isa AbstractDict || return
+        if opts.on_provider_stream_event !== nothing
+            try
+                opts.on_provider_stream_event(chunk, model)
+            catch err
+                @debug "provider stream observer failed" _group=LOG_TAG exception=(err, catch_backtrace())
+            end
+        end
         apply_usage(get(chunk, "usage", nothing))
         choices = get(chunk, "choices", Any[])
         isempty(choices) && return

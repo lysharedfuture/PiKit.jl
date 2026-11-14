@@ -40,6 +40,15 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 | Model catalog, credentials, retry/overflow classification | ported | `PiAISDK/test/ai/models.jl`, `PiAISDK/test/ai/credentials.jl`, `PiAISDK/test/ai/retry.jl` |
 | `openai-completions` provider | ported (HTTP SSE) | `PiAISDK/test/ai/openai.jl` |
 | `anthropic-messages` provider | ported (HTTP SSE) | `PiAISDK/test/ai/anthropic.jl` |
+| `openai-responses` provider | ported (HTTP SSE) | `PiAISDK/test/ai/openai_responses.jl` |
+| `azure-openai-responses` provider | ported | `PiAISDK/test/ai/azure_responses.jl` |
+| `google-generative-ai` provider | ported (HTTP SSE) | `PiAISDK/test/ai/google_generative.jl` |
+| `google-vertex` provider + ADC JWT extension | ported; `OpenSSL` is a weakdep | `PiAISDK/test/ai/google_vertex.jl` |
+| `bedrock-converse-stream` | ported: SigV4, CRC-checked event-stream, cache points | `PiAISDK/test/ai/bedrock_sigv4.jl`, `bedrock_stream.jl`, `bedrock_request.jl` |
+| `mistral-conversations` | ported: 9-char tool IDs, reasoning gating, bounded errors | `PiAISDK/test/ai/mistral.jl` |
+| `openrouter-images` | ported (non-streaming, data URLs) | `PiAISDK/test/ai/images.jl` |
+| OpenAI Decisions and llama.cpp classifiers | ported | `PiAISDK/test/ai/classifiers.jl` |
+| OAuth login (`anthropic`, `openai`), credential store, `pikit auth` | ported | `PiAISDK/test/ai/credentials_store.jl`, `PiAISDK/test/ai/oauth.jl`, `test/coding/auth_cli.jl` |
 | `faux` provider | ported | `PiAISDK/test/ai/faux.jl` |
 | Agent loop, hooks, parallel tools, queues, abort, listeners | ported | `PiAgentCore/test/agent_core/*` |
 | `read/bash/powershell/edit/write/grep/find/ls` | ported (grep via `ripgrep_jll`, find via `fd_jll`) | `PiCodingAgent/test/coding/*` |
@@ -48,6 +57,25 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 | print/JSON/RPC/REPL modes | ported | `test/coding/json_rpc.jl`, `test/coding/json_mode.jl` |
 | File-first logging with per-file tags | ported | `test/logging.jl`, `test/logging_audit.jl` |
 | Package boundaries and snapshot equality | ported | `scripts/check-package-boundaries.jl`, `scripts/snapshot-regression.jl` |
+
+## 2C smoke record (`2026-11-14`)
+
+Live provider smoke was **not executed**: this environment has no provider
+credentials and outbound provider calls are not permitted for the test run.
+Protocol coverage is instead asserted against request/stream snapshots in the
+test files listed above (mock HTTP server, zero network). A real smoke must be
+recorded here before release, one row per provider:
+
+| Provider / model | Stop reason | Usage | Notes |
+|---|---|---|---|
+| OpenAI Responses / — | not run | — | needs `OPENAI_API_KEY` |
+| Azure Responses / — | not run | — | needs endpoint + key |
+| Google Generative AI / — | not run | — | needs `GEMINI_API_KEY` |
+| Google Vertex / — | not run | — | needs project/location + ADC |
+| Bedrock / — | not run | — | needs AWS credentials |
+| Mistral / — | not run | — | needs `MISTRAL_API_KEY` |
+| OpenRouter image / — | not run | — | needs `OPENROUTER_API_KEY` |
+| Classifier / — | not run | — | needs a Decisions key or local llama-server |
 
 ## Known deviations
 
@@ -58,6 +86,11 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 - Compaction does not implement split-turn prefix summaries; cut points back up
   to the start of the user turn.
 - Deferred responses are recognized but not polled.
+- ChatGPT OAuth tokens are stored and sent as Bearer with the JWT
+  `chatgpt-account-id` header; the Codex-specific Responses endpoint is out of
+  scope for 2C.
+- `openai-decisions` rejects OAuth credentials at call time (type check on the
+  model or stored credential).
 - Full-screen TUI, extensions, skills, themes, MCP, codemode, OAuth login, HTML
   export, image resizing, branch summarization, telemetry,
   `tool.replay`/`output_schema` are out of phase 1.

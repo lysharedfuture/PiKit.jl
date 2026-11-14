@@ -10,21 +10,43 @@ function _cost_from_json(d)
                      Float64(get(d, "cacheRead", 0.0)), Float64(get(d, "cacheWrite", 0.0)), tiers)
 end
 
+function _int_dict(d)
+    d isa AbstractDict || return Dict{String,Int}()
+    return Dict{String,Int}(String(k) => Int(v) for (k, v) in d)
+end
+
+function _sampling_dict(d)
+    d isa AbstractDict || return Dict{String,Dict{String,Any}}()
+    return Dict{String,Dict{String,Any}}(
+        String(k) => Dict{String,Any}(String(kk) => plain(vv) for (kk, vv) in v)
+        for (k, v) in d if v isa AbstractDict)
+end
+
 function _model_from_json(provider, provider_conf, id, d)
     tlm = get(d, "thinkingLevelMap", Dict{String,Any}())
+    cache = get(d, "promptCache", get(provider_conf, "promptCache", Dict{String,Any}()))
+    limits = get(d, "inputLimits", get(provider_conf, "inputLimits", Dict{String,Any}()))
+    sampling = get(d, "samplingParamsByThinkingLevel", Dict{String,Any}())
     return Model(
         String(id),
         String(get(d, "name", id)),
         String(get(d, "api", get(provider_conf, "api", ""))),
         String(provider),
-        String(get(d, "baseUrl", get(provider_conf, "baseUrl", ""))),
-        Bool(get(d, "reasoning", false)),
-        String[String(x) for x in get(d, "input", ["text"])],
-        Int(get(d, "contextWindow", 128_000)),
-        Int(get(d, "maxTokens", 16_384)),
-        _cost_from_json(get(d, "cost", nothing)),
-        Dict{String,Union{String,Nothing}}(String(k) => (v === nothing ? nothing : String(v)) for (k, v) in tlm),
-        Dict{String,Any}(String(k) => plain(v) for (k, v) in get(d, "compat", get(provider_conf, "compat", Dict{String,Any}()))),
+        String(get(d, "baseUrl", get(provider_conf, "baseUrl", "")));
+        reasoning = Bool(get(d, "reasoning", false)),
+        input = String[String(x) for x in get(d, "input", ["text"])],
+        context_window = Int(get(d, "contextWindow", 128_000)),
+        max_tokens = Int(get(d, "maxTokens", 16_384)),
+        cost = _cost_from_json(get(d, "cost", nothing)),
+        thinking_level_map = Dict{String,Union{String,Nothing}}(
+            String(k) => (v === nothing ? nothing : String(v)) for (k, v) in tlm),
+        compat = Dict{String,Any}(String(k) => plain(v) for (k, v) in
+            get(d, "compat", get(provider_conf, "compat", Dict{String,Any}()))),
+        type = String(get(d, "type", get(provider_conf, "type", "chat"))),
+        output = String[String(x) for x in get(d, "output", get(provider_conf, "output", ["text"]))],
+        prompt_cache = _int_dict(cache),
+        input_limits = _int_dict(limits),
+        sampling_params_by_thinking_level = _sampling_dict(sampling),
     )
 end
 
@@ -82,7 +104,7 @@ Return the bundled catalog merged with the user catalog loaded from
 `agent_dir`; a user model with the same `(provider, id)` replaces the bundled
 one.
 """
-function all_models(agent_dir=homedir())
+function all_models(agent_dir=homedir(); type=nothing)
     base = load_models()
     user = load_user_models(agent_dir)
     merged = Dict{Tuple{String,String},Model}()
@@ -92,7 +114,10 @@ function all_models(agent_dir=homedir())
     for m in user
         merged[(m.provider, m.id)] = m
     end
-    return collect(values(merged))
+    models = collect(values(merged))
+    type === nothing && return models
+    t = String(type)
+    return [m for m in models if m.type == t]
 end
 
 function _default_model(provider, id)
@@ -115,8 +140,12 @@ With `provider` given, only that provider is searched. A `"provider/id"` miss
 returns a default-capability `Model` for that provider; a bare-id miss returns
 `nothing`. `models` overrides the catalog used for the search.
 """
-function find_model(pattern::AbstractString; provider=nothing, models=nothing)
+function find_model(pattern::AbstractString; provider=nothing, models=nothing, type=nothing)
     catalog = models === nothing ? all_models() : models
+    if type !== nothing
+        t = String(type)
+        catalog = [m for m in catalog if m.type == t]
+    end
     pat = String(pattern)
     if provider !== nothing
         p = String(provider)
@@ -124,6 +153,7 @@ function find_model(pattern::AbstractString; provider=nothing, models=nothing)
         idx !== nothing && return catalog[idx]
         idx = findfirst(m -> m.provider == p && occursin(lowercase(pat), lowercase(m.id)), catalog)
         idx !== nothing && return catalog[idx]
+        type !== nothing && return nothing
         return _default_model(p, pat)
     end
     slash = findfirst('/', pat)
@@ -134,16 +164,27 @@ function find_model(pattern::AbstractString; provider=nothing, models=nothing)
         idx !== nothing && return catalog[idx]
         idx = findfirst(m -> m.provider == p && occursin(lowercase(id), lowercase(m.id)), catalog)
         idx !== nothing && return catalog[idx]
+        type !== nothing && return nothing
         return _default_model(p, id)
     end
     idx = findfirst(m -> m.id == pat, catalog)
     idx !== nothing && return catalog[idx]
-    idx = findfirst(m -> occursin(lowercase(pat), lowercase(m.id)), catalog)
-    idx !== nothing && return catalog[idx]
-    return nothing
+    matches = [m for m in catalog if occursin(lowercase(pat), lowercase(m.id))]
+    isempty(matches) && return nothing
+    sort!(matches; by=m -> (length(m.id), m.provider, m.id))
+    return matches[1]
 end
 
 function provider_api_key_hint(provider)
-    return get(Dict("anthropic" => "ANTHROPIC_API_KEY", "openai" => "OPENAI_API_KEY",
-                    "deepseek" => "DEEPSEEK_API_KEY"), provider, uppercase(provider) * "_API_KEY")
+    hints = Dict(
+        "anthropic" => "ANTHROPIC_API_KEY",
+        "openai" => "OPENAI_API_KEY",
+        "deepseek" => "DEEPSEEK_API_KEY",
+        "azure" => "AZURE_OPENAI_API_KEY",
+        "google" => "GEMINI_API_KEY",
+        "google-vertex" => "GOOGLE_VERTEX_ACCESS_TOKEN",
+        "mistral" => "MISTRAL_API_KEY",
+        "openrouter" => "OPENROUTER_API_KEY",
+    )
+    return get(hints, provider, uppercase(provider) * "_API_KEY")
 end

@@ -2,8 +2,10 @@ const LOG_TAG = "agent_core_loop"
 
 function _build_stream_options(config::AgentLoopConfig, model::PiAISDK.Model, signal)
     api_key = config.get_api_key === nothing ? nothing : config.get_api_key(model)
+    auth_type = config.get_api_key === nothing ? nothing : PiAISDK.credential_type(model.provider)
     return PiAISDK.StreamOptions(
         api_key=api_key,
+        auth_type=auth_type,
         signal=signal,
         headers=Dict{String,Union{Nothing,String}}(String(k) => String(v) for (k, v) in config.headers),
         identity=config.identity,

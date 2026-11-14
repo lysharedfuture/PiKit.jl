@@ -191,11 +191,31 @@
 
 ### 2C-01 HTTP/SSE 手写 vs 厂商 SDK
 
+- 上游：packages/ai/src/api/openai-responses.ts:1
+- 观察：上游每个 API 模块直接拼请求并解析 SSE/流式帧，不引入厂商 SDK；provider 差异集中在请求翻译与事件映射，便于快照测试。
+- Julia 方案：`PiAISDK` 用 `HTTP.jl` + 自写 SSE/事件循环实现全部 2C provider；`PROVIDERS` 只按 api 分派，ProviderSpec 承载 endpoint/env/auth，测试用本地 mock 与请求/事件快照，不依赖厂商 SDK。
+- 结论：采纳
+
 ### 2C-02 OAuth 与凭据存储
+
+- 上游：packages/ai/src/auth/oauth/anthropic.ts:15
+- 观察：上游以 Authorization Code + PKCE、loopback 回调与粘贴回退完成登录；凭据写入 auth.json，token 只经 Authorization 头使用，错误日志不包含 token。
+- Julia 方案：`PiAISDK/src/auth/oauth.jl` 实现 PKCE(S256)、state 校验、Anthropic/OpenAI ChatGPT 端点与 loopback/粘贴；`store.jl` 以 `$PIKIT_AGENT_DIR/auth.json` 为规范写入（0600），按 provider 跨进程文件锁做 read-modify-write，过期 token 在锁内单次刷新并持久化；`pikit auth login/status/logout` 只输出 provider、类型与过期信息。
+- 结论：采纳
 
 ### 2C-03 长缓存与 provider 能力矩阵
 
+- 上游：packages/ai/src/api/anthropic-messages.ts:1
+- 观察：上游把缓存能力放在 provider/model compat：Anthropic 用 cache_control，OpenAI 用 prompt_cache_key/retention，Bedrock 用 cachePoint；不支持时静默省略而不是报错。
+- Julia 方案：`cache_retention`（`:none`/`:short`/`:long`）与 `session_id` 由各适配器映射到 provider 字段；`supportsCache`/`supportsLongCacheRetention` 等 compat 控制是否发送，`docs/src/cli.md` 记录矩阵；测试断言 long-cache 请求体含预期字段、非支持 provider 不含。
+- 结论：采纳
+
 ### 2C-04 AWS SigV4 与二进制 event-stream
+
+- 上游：packages/ai/src/api/bedrock-converse-stream.ts:1
+- 观察：上游手写 SigV4 规范化/签名，并用二进制 event-stream 帧（prelude、headers、CRC32）解析 Bedrock ConverseStream；错误帧与 CRC 失败必须终止。
+- Julia 方案：`SHA` 标准库实现 SigV4（含 session token 与 AWS 官方签名向量测试）；自写 CRC32/帧解析与 `contentBlockStart/Delta/Stop`、`messageStop`、`metadata` 映射，CRC/长度错误或异常帧生成 error 事件并停止消费；缓存点按 compat 注入。
+- 结论：采纳
 
 ## 2D Schema、MCP 与遥测
 

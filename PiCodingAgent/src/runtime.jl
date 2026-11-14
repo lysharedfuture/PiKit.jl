@@ -198,8 +198,10 @@ function create_agent_session(; cwd::String=pwd(), model::PiAISDK.Model, session
 end
 
 function _stream_options(s::AgentSession, signal=nothing)
+    auth_type, key = PiAISDK.resolve_credential(s.model.provider; cli_override=s.api_key, agent_dir=s.agent_dir)
     return PiAISDK.StreamOptions(
-        api_key=resolve_api_key(s.model.provider; cli_override=s.api_key, agent_dir=s.agent_dir),
+        api_key=key,
+        auth_type=auth_type,
         signal=signal,
         session_id=s.session.header.id,
         reasoning=s.thinking_level,

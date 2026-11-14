@@ -54,6 +54,60 @@ TTY starts the REPL; empty prompt without a TTY exits `0`.
 | `-v`, `--version` | flag | print version |
 | `-h`, `--help` | flag | print help |
 
+## Authentication
+
+```sh
+pikit auth login <anthropic|openai> [--manual] [--no-browser]
+pikit auth status [provider] [--json]
+pikit auth logout <provider>
+```
+
+`login` prints the authorization URL and listens on the provider loopback
+callback; `--manual` skips the listener and accepts a full callback URL or
+`code#state`. OpenAI uses the fixed callback port `1455`; if it cannot be
+bound, login fails and suggests `--manual`. Anthropic falls back to a free
+loopback port. Credentials are written to `$PIKIT_AGENT_DIR/auth.json` with
+mode `0600`; writes are serialized per provider across processes, and expired
+OAuth tokens are refreshed once under that lock.
+
+`status` prints only provider, credential type and expiry (or validity) and
+never includes access/refresh tokens or API keys. `--json` emits the same
+non-secret status. `logout` deletes only the named provider.
+
+`$PIKIT_AGENT_DIR` defaults to `~/.pikit/agent`; v0.1 files
+(`~/.pikit/auth.json`, `$PIKIT_AGENT_DIR/../auth.json`) remain readable.
+OAuth client IDs and endpoints live in `PiAISDK/src/auth/oauth.jl`.
+
+## Cache retention
+
+| Provider | `session_id` | `cache_retention=:short` | `cache_retention=:long` |
+|---|---|---|---|
+| `anthropic-messages` | ignored | automatic prompt caching | `cache_control` with `ttl=1h` |
+| `openai-completions` | `prompt_cache_key` | server default | not sent; unsupported is ignored |
+| `openai-responses` / `azure-openai-responses` | `prompt_cache_key` | server default | `prompt_cache_retention=24h` |
+| `google-generative-ai` / `google-vertex` | ignored | implicit caching | implicit caching (provider side) |
+| `bedrock-converse-stream` | ignored | cache points | `cachePoint` with `ttl=1h` when `supportsCache` |
+| `mistral-conversations` | `prompt_cache_key` | server default | server default |
+
+`sampling_params` are merged after defaults; per-thinking-level maps are
+applied when the model declares them. `on_response` sees the status and
+headers before the body is consumed.
+
+## Environment
+
+| Variable | Effect |
+|---|---|
+| `PIKIT_AGENT_DIR` | agent state and canonical `auth.json` directory |
+| `PIKIT_LOG` | log level or per-tag levels |
+| `PIKIT_LOG_FILE` | log file path |
+| `PIKIT_LOG_STDERR=1` | mirror logs to stderr |
+| `PIKIT_SESSION_DIR` | session base directory |
+| `PIKIT_FAUX_RESPONSES` | faux provider fixture |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`, `OPENROUTER_API_KEY`, `AZURE_OPENAI_API_KEY` | provider keys |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN`, `AWS_PROFILE`, `AWS_REGION`, `AWS_DEFAULT_REGION`, `AWS_BEARER_TOKEN_BEDROCK` | Bedrock |
+| `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, `GOOGLE_VERTEX_ACCESS_TOKEN` | Vertex |
+| `PI_OAUTH_CALLBACK_HOST` | OAuth callback bind host (default `127.0.0.1`) |
+
 ## Configuration precedence
 
 CLI > trusted project `.pikit/settings.json` > user settings > defaults.

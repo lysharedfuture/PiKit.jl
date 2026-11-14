@@ -32,6 +32,7 @@ include("cli/modes/print.jl")
 include("cli/modes/json.jl")
 include("cli/modes/rpc.jl")
 include("cli/modes/repl.jl")
+include("cli/auth.jl")
 include("cli/main.jl")
 
 export main, parse_cli, CLIOptions, CLIError, HELP_TEXT, list_models_text,

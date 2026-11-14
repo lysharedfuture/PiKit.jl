@@ -74,10 +74,24 @@ export ANTHROPIC_API_KEY=...
 bin/pikit --model anthropic/claude-sonnet-4-6 -p "hello"
 ```
 
-Authentication order: `--api-key`, `~/.pikit/auth.json`,
-`apiKey` in `~/.pikit/models.json`, then provider environment variables
-(`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`,
-`<PROVIDER>_API_KEY`).
+Authentication order: `--api-key`, `$PIKIT_AGENT_DIR/auth.json`,
+`~/.pikit/auth.json`, `apiKey` in `~/.pikit/models.json`, then provider
+environment variables (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
+`DEEPSEEK_API_KEY`, `GEMINI_API_KEY`, `MISTRAL_API_KEY`,
+`OPENROUTER_API_KEY`, `<PROVIDER>_API_KEY`).
+
+Subscription logins use OAuth (Authorization Code + PKCE) and are stored in
+`$PIKIT_AGENT_DIR/auth.json` (mode `0600`):
+
+```sh
+bin/pikit auth login anthropic          # loopback callback
+bin/pikit auth login openai --manual    # paste the callback URL
+bin/pikit auth status                   # provider, type, expiry; no secrets
+bin/pikit auth logout anthropic
+```
+
+Anthropic OAuth requests use `Authorization: Bearer` plus the required
+`anthropic-beta` headers; the token is never sent as `x-api-key`.
 
 ## Modes
 

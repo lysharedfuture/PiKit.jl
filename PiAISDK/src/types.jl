@@ -468,12 +468,22 @@ ModelCost(input, output, cache_read, cache_write) =
     ModelCost(Float64(input), Float64(output), Float64(cache_read), Float64(cache_write), Dict{String,Any}[])
 
 """
-    Model(id, name="", api="", provider="", base_url=""; reasoning=false, input=["text"], context_window=128_000, max_tokens=16_384, cost=ModelCost(0, 0, 0, 0), thinking_level_map=Dict{String,Union{String,Nothing}}(), compat=Dict{String,Any}())
+    Model(id, name="", api="", provider="", base_url=""; reasoning=false, input=["text"],
+          context_window=128_000, max_tokens=16_384, cost=ModelCost(0, 0, 0, 0),
+          thinking_level_map=Dict{String,Union{String,Nothing}}(), compat=Dict{String,Any}(),
+          type="chat", output=["text"], prompt_cache=Dict{String,Int}(),
+          input_limits=Dict{String,Int}(),
+          sampling_params_by_thinking_level=Dict{String,Dict{String,Any}}())
 
 Model descriptor used to build requests. `api` selects the registered provider
 stream function (for example `"openai-completions"`); `provider` is the
 credential/catalog key; `input` lists accepted modalities; `compat` holds
 provider quirk flags.
+
+`type` is `"chat"`, `"image"` or `"classifier"`; `output` lists produced
+modalities for image models; `prompt_cache` maps `"short"`/`"long"` to cache
+lifetimes in seconds; `input_limits` holds provider input caps; and
+`sampling_params_by_thinking_level` supplies per-level defaults.
 """
 struct Model
     id::String
@@ -488,14 +498,25 @@ struct Model
     cost::ModelCost
     thinking_level_map::Dict{String,Union{String,Nothing}}
     compat::Dict{String,Any}
+    type::String
+    output::Vector{String}
+    prompt_cache::Dict{String,Int}
+    input_limits::Dict{String,Int}
+    sampling_params_by_thinking_level::Dict{String,Dict{String,Any}}
 end
 function Model(id, name="", api="", provider="", base_url=""; reasoning=false,
                input=["text"], context_window=128_000, max_tokens=16_384,
                cost=ModelCost(0, 0, 0, 0), thinking_level_map=Dict{String,Union{String,Nothing}}(),
-               compat=Dict{String,Any}())
+               compat=Dict{String,Any}(), type="chat", output=["text"],
+               prompt_cache=Dict{String,Int}(), input_limits=Dict{String,Int}(),
+               sampling_params_by_thinking_level=Dict{String,Dict{String,Any}}())
     return Model(String(id), String(name), String(api), String(provider), String(base_url),
                  reasoning, String[String(x) for x in input], context_window, max_tokens,
-                 cost, thinking_level_map, compat)
+                 cost, thinking_level_map, compat, String(type),
+                 String[String(x) for x in output],
+                 Dict{String,Int}(String(k) => Int(v) for (k, v) in prompt_cache),
+                 Dict{String,Int}(String(k) => Int(v) for (k, v) in input_limits),
+                 Dict{String,Dict{String,Any}}(String(k) => Dict{String,Any}(String(kk) => plain(vv) for (kk, vv) in v) for (k, v) in sampling_params_by_thinking_level))
 end
 
 """
@@ -612,6 +633,7 @@ Options for one `stream` call.
 """
 Base.@kwdef struct StreamOptions
     api_key::Union{Nothing,String} = nothing
+    auth_type::Union{Nothing,String} = nothing
     signal::Union{Nothing,AbortToken} = nothing
     headers::Dict{String,Union{Nothing,String}} = Dict{String,Union{Nothing,String}}()
     env::Dict{String,String} = Dict{String,String}()
@@ -626,7 +648,9 @@ Base.@kwdef struct StreamOptions
     reasoning::Union{Nothing,String} = nothing
     thinking_budgets::Dict{String,Int} = Dict("low" => 2048, "medium" => 8192, "high" => 16384, "xhigh" => 32768, "max" => 32768)
     session_id::Union{Nothing,String} = nothing
-    cache_retention::Union{Nothing,String} = nothing
+    cache_retention::Union{Nothing,String,Symbol} = nothing
+    sampling_params::Dict{String,Any} = Dict{String,Any}()
+    on_provider_stream_event::Union{Nothing,Function} = nothing
 end
 
 """
@@ -689,4 +713,85 @@ function empty_assistant(model::Model; stop_reason="pending", error_message=noth
         usage=empty_usage(), stop_reason=stop_reason, error_message=error_message,
         provider_thinking_level=provider_thinking_level,
         thinking_level=thinking_level)
+end
+
+
+"""
+    ClassifierQuestion(name; type="choice", instructions="",
+                       criteria=Dict(), levels=String[], true_meaning=nothing,
+                       false_meaning=nothing)
+
+One question for a classifier model. `type` is `"choice"` (map of value to
+description), `"score"` (ordered levels) or `"bool"` (optional meanings for the
+true/false answers).
+"""
+struct ClassifierQuestion
+    name::String
+    type::String
+    instructions::String
+    criteria::Dict{String,String}
+    levels::Vector{String}
+    true_meaning::Union{Nothing,String}
+    false_meaning::Union{Nothing,String}
+end
+function ClassifierQuestion(name; type="choice", instructions="",
+                            criteria=Dict{String,String}(), levels=String[],
+                            true_meaning=nothing, false_meaning=nothing)
+    return ClassifierQuestion(String(name), String(type), String(instructions),
+        Dict{String,String}(String(k) => String(v) for (k, v) in criteria),
+        String[String(x) for x in levels],
+        true_meaning === nothing ? nothing : String(true_meaning),
+        false_meaning === nothing ? nothing : String(false_meaning))
+end
+
+"""
+    ClassifierContext(state; images=ImageContent[], questions=Dict())
+
+Input for [`classify`](@ref): a JSON-like `state`, optional images, and a map
+from question name to [`ClassifierQuestion`](@ref).
+"""
+struct ClassifierContext
+    state::Dict{String,Any}
+    images::Vector{ImageContent}
+    questions::Dict{String,ClassifierQuestion}
+end
+function ClassifierContext(state; images=ImageContent[],
+                           questions=Dict{String,ClassifierQuestion}())
+    return ClassifierContext(Dict{String,Any}(String(k) => plain(v) for (k, v) in state),
+                             ImageContent[images...],
+                             Dict{String,ClassifierQuestion}(questions))
+end
+
+"""
+    ClassifierAnswer(name, type, label; score=nothing, confidence=0.0, probabilities=Dict())
+
+One classified answer. `label` is the chosen value (or the score rendered as
+text); `probabilities` is normalized over the candidate labels.
+"""
+struct ClassifierAnswer
+    name::String
+    type::String
+    label::String
+    score::Union{Nothing,Float64}
+    confidence::Float64
+    probabilities::Dict{String,Float64}
+end
+function ClassifierAnswer(name, type, label; score=nothing, confidence=0.0,
+                          probabilities=Dict{String,Float64}())
+    return ClassifierAnswer(String(name), String(type), String(label), score,
+                            Float64(confidence),
+                            Dict{String,Float64}(String(k) => Float64(v) for (k, v) in probabilities))
+end
+
+"""
+    ClassifierResult(answers, usage, stop_reason; error_message=nothing)
+
+Result of [`classify`](@ref): answers keyed by question name, token usage, the
+terminal `stop_reason` and an optional error message.
+"""
+struct ClassifierResult
+    answers::Dict{String,ClassifierAnswer}
+    usage::Usage
+    stop_reason::String
+    error_message::Union{Nothing,String}
 end

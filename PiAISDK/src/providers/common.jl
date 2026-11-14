@@ -58,3 +58,17 @@ function finished_error_message(model::Model, partial::AssistantMessage, text; s
     partial.error_message = text
     return partial
 end
+
+function cache_mode(opts::StreamOptions)
+    v = opts.cache_retention
+    v === nothing && return "short"
+    s = lowercase(String(v))
+    return s in ("none", "short", "long") ? s : "short"
+end
+
+function merge_sampling_params!(body::AbstractDict, opts::StreamOptions)
+    for (k, v) in opts.sampling_params
+        body[String(k)] = plain(v)
+    end
+    return body
+end

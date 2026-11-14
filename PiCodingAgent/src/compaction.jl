@@ -260,7 +260,7 @@ function summarize(model::PiAISDK.Model, messages, opts::PiAISDK.StreamOptions, 
         attempt += 1
         ctx = PiAISDK.LLMContext(PiAISDK.AbstractMessage[PiAISDK.SystemMessage(""), PiAISDK.UserMessage(prompt)])
         stream_opts = PiAISDK.StreamOptions(
-            api_key=opts.api_key, signal=signal, headers=opts.headers,
+            api_key=opts.api_key, auth_type=opts.auth_type, signal=signal, headers=opts.headers,
             max_tokens=min(model.max_tokens, 8192), reasoning="off",
             session_id=opts.session_id, timeout_ms=opts.timeout_ms)
         response = PiAISDK.result(PiAISDK.stream(model, ctx, stream_opts))

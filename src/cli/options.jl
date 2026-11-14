@@ -231,6 +231,7 @@ end
 """Help text printed by `--help`."""
 const HELP_TEXT = """
 Usage: pikit [options] [prompt]
+       pikit auth <login|status|logout> ...
 
 Options:
   -p, --print                 Print the final response and exit

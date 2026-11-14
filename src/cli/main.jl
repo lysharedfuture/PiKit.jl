@@ -132,6 +132,9 @@ function build_runtime(opts::CLIOptions)
 end
 
 function cli_main(args)
+    if !isempty(args) && args[1] == "auth"
+        return auth_cli(args[2:end])
+    end
     opts = try
         parse_cli(args)
     catch err
