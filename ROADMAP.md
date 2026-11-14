@@ -30,6 +30,7 @@
 - GitHub 仓库已创建：`https://github.com/lysharedfuture/PiKit.jl`；`v0.1.0`、`v0.1.1` 均已注册并由 TagBot 创建 tag。
 - 文档已交付：`docs/src/cli.md`、`json.md`、`sessions.md`、`upstream-compat.md`、`julia-improvements.md`，四包 API reference（`sdk.md`/`agent-core.md`/`coding-agent.md`/`pikit.md`）与各包 README；文档、导出 API 与子包 tag 的纪律见 `.omp/RULES.md`。
 - 二期 2A：四包拆分完成并合并（`PiAISDK`/`PiAgentCore`/`PiCodingAgent` + `PiKit` CLI/聚合）；`find` 改用 `fd_jll`；行为快照、边界检查、四包 CI 与文档门禁生效；`PiAISDK 0.2.0` 注册收尾中。
+- 二期 2C 实现：OpenAI Responses/Azure、Google/Vertex、Bedrock、Mistral、OpenRouter 图片、OpenAI Decisions/llama.cpp 分类器、OAuth 登录/凭据存储与 `pikit auth`；mock 测试与文档已落地，真实冒烟与 2.1 快照 harness 仍开放（见“未完成项”）。
 
 ### 一期交付明细
 
@@ -49,7 +50,8 @@
 
 ## 进行中 / In Progress
 
-- **0.2.0 注册**：`PiAISDK` 的 General PR #175832 已通过 AutoMerge 判定（`New package. Approved. name="PiAISDK"`），等待评审评论加 `[noblock]` 或 maintainer 手动合并；`PiAgentCore`、`PiCodingAgent`、`PiKit 0.2.0` 待前者合并后依次触发。
+- **0.2.0 注册**：`PiAISDK` 的 General PR #175832 仍为 open（已通过 AutoMerge 判定，但有未带 `[noblock]` 的评审评论阻塞自动合并）；`PiAgentCore`、`PiCodingAgent`、`PiKit 0.2.0` 待前者合并后依次触发。2A 的 7.2/7.3 仍因此未完成。
+- **2C 收口**：实现、mock 测试与 docs 已完成；未完成 2.1 快照 harness、9.1 真实 provider 冒烟、9.3 `--phase 2 --strict`（被未实施的 2B/2D 阻塞）。
 - **发布流水线**：TagBot 已按 monorepo 配置四个 step（根 `vX.Y.Z`、子包 `<Package>-vX.Y.Z`）；Codecov 已用 OIDC 接入，但仓库尚未安装 Codecov App，上传暂报 `Repository not found`（CI 保持绿）。
 - **本地开发注册表**：`PiKitRegistry` 已创建（公开仓库），`PiAISDK`/`PiAgentCore`/`PiCodingAgent` 的 `0.2.0` 已登记并与 `main` 的 subdir tree 一致；`PiKit` 根包在 General `0.2.0` 提交时按同一 commit 登记，避免同版本双 tree。
 
@@ -58,7 +60,8 @@
 | 功能 | Change | 状态 |
 |---|---|---|
 | 一期 v0.1 核心闭环 | `pikit-julia-port` | 代码/测试/文档完成；`v0.1.0`、`v0.1.1` 已注册并 tag |
-| 二期 2A 拆包 | `phase2a-package-split` | 四包拆分、CLI 归 `PiKit`、`find` 改用 `fd_jll`、行为快照、边界/文档/规则门禁全部完成；`PiAISDK 0.2.0` 注册中，其余三包待触发 |
+| 二期 2A 拆包 | `phase2a-package-split` | 四包拆分、CLI 归 `PiKit`、`find` 改用 `fd_jll`、行为快照、边界/文档/规则门禁全部完成；`PiAISDK 0.2.0` 注册中，其余三包待触发；7.2/7.3 未完成 |
+| 二期 2C AI 广度 | `phase2c-ai-providers` | 实现/测试/文档完成；2.1、9.1、9.3 未完成（见“未完成项”） |
 
 ## 待办 / Planned
 
@@ -103,9 +106,25 @@ v1.0 判据：三个核心上游包（core/coding-agent/durable）的公开 API 
 
 - `worker_tools.jl`（LLMTools/Agentif）：Julia worker 池、`remote_eval`、输出投影、worker 生命周期。仅作 2B/3C/3D 评估参考，不承诺交付；触发条件：需要 Julia worker 执行模型。
 
+## 未完成项 / Open Items（2026-11-15）
+
+spec-superflow 状态：`pikit-julia-port` = `closing/verified`；`phase2a-package-split` 与 `phase2c-ai-providers` = `executing`（任务未全绿，不能 `verified` 关闭）。
+
+| Change | 未完成项 | 阻塞原因 / 下一步 |
+|---|---|---|
+| `phase2a-package-split` | 7.2 三包 General 注册 | 仅 `PiAISDK` PR #175832 open；`PiAgentCore`/`PiCodingAgent` PR 未创建。需先合并 #175832，再按 `PiAISDK → PiAgentCore → PiCodingAgent` 顺序提交（GitHub 写操作需确认） |
+| `phase2a-package-split` | 7.3 `PiKit 0.2.0` 发布 | 依赖 7.2、TagBot tag 与 Documenter 部署；不能手工 tag |
+| `phase2c-ai-providers` | 2.1 快照设施 | `test/snapshots/` 基线与 `--snapshots` 入口未实现；现有测试为手写断言 |
+| `phase2c-ai-providers` | 9.1 真实 provider 冒烟 | 环境无凭据且未发起真实外网请求；`docs/src/upstream-compat.md` 逐 provider 标记 `not run` |
+| `phase2c-ai-providers` | 9.3 收口门禁 | `Pkg.test()` 与 `--wave 2C` 通过；`--phase 2 --strict` 仍被 2B-04、2D-01..04 阻塞 |
+| `phase2b-durable-runtime` | 全部 2B 任务 | 未启动；保留 `changes/phase2b-durable-runtime` 规划 |
+| `phase2d-schema-mcp-telemetry` | 全部 2D 任务 | 未启动；保留 `changes/phase2d-schema-mcp-telemetry` 规划 |
+
+关闭策略：2A 需完成注册/发布后勾选 7.2/7.3 并重新 final review；2C 需补 2.1、在有凭据环境执行 9.1，并在 2B/2D 收口后跑 `--phase 2 --strict`，或由用户显式 `--accept-risk` 记录剩余风险。
+
 ## 已知缺陷 / Known Issues
 
-- **0.2.0 注册未完成**：`PiAISDK` 的 PR #175832 已通过 AutoMerge，但有一条未带 `[noblock]` 的评审评论阻塞自动合并；`PiAgentCore`/`PiCodingAgent`/`PiKit 0.2.0` 需在前者合并后按序触发。
+- **0.2.0 注册未完成**：`PiAISDK` 的 PR #175832 仍为 open，评审评论未带 `[noblock]` 阻塞自动合并；`PiAgentCore`/`PiCodingAgent`/`PiKit 0.2.0` 需在前者合并后按序触发。
 - **Codecov 未生效**：CI 已用 OIDC 上传，但仓库未安装 Codecov App，日志为 `Repository not found`；覆盖率数据暂只保留 lcov artifact。
 - **PiKit 根包未进本地 registry**：根包 tree 覆盖整个仓库，提前登记会与 General `0.2.0` 的 commit 产生同版本双 tree；发布时按 `.omp/RULES.md` 用同一 commit 登记。
 - **Windows PowerShell 实机未验证**：当前环境为 Linux；非 Windows 返回错误路径已有测试，`powershell` 的实际 Windows 冒烟待补。
@@ -115,7 +134,7 @@ v1.0 判据：三个核心上游包（core/coding-agent/durable）的公开 API 
 ## 里程碑 / Milestones
 
 - **一期 v0.1**：**已完成 M0–M8 的代码/测试/文档；`v0.1.0`、`v0.1.1` 均已注册并 tag**（`change: pikit-julia-port`）。
-- **二期 v0.2–v0.4**：2A 拆包已合并且四包 CI 绿（`change: phase2a-package-split`）；`PiAISDK 0.2.0` 注册中，其余三包随后；2B `phase2b-durable-runtime`、2C `phase2c-ai-providers`、2D `phase2d-schema-mcp-telemetry` 规划已建档。
+- **二期 v0.2–v0.4**：2A 拆包已合并且四包 CI 绿（`change: phase2a-package-split`），注册/发布未完成；2C 实现/测试/文档完成（`change: phase2c-ai-providers`），2.1/9.1/9.3 未完成；2B `phase2b-durable-runtime`、2D `phase2d-schema-mcp-telemetry` 未启动。
 - **三期 v0.5–v1.0**：未开始（3A–3E）。
 - **改进记录门禁**：一期 M8 `--phase 1 --strict`；二期各子阶段收口 `--phase 2 --strict`；三期 v1.0 `--all --strict`。
 

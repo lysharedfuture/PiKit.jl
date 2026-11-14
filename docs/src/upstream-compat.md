@@ -77,6 +77,14 @@ recorded here before release, one row per provider:
 | OpenRouter image / — | not run | — | needs `OPENROUTER_API_KEY` |
 | Classifier / — | not run | — | needs a Decisions key or local llama-server |
 
+## Open items
+
+Unfinished implementation, registration and proof items are tracked in
+[`ROADMAP.md`](https://github.com/lysharedfuture/PiKit.jl/blob/main/ROADMAP.md#未完成项--open-items2026-11-15):
+2A registration/release (tasks 7.2/7.3), 2C snapshot harness (2.1), live provider
+smoke (9.1), and the phase-2 strict gate (9.3), plus the unstarted 2B/2D plans.
+The per-provider smoke table above records `not run` until credentials are used.
+
 ## Known deviations
 
 - Failed assistant messages are not persisted; upstream keeps them and filters
