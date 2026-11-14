@@ -175,6 +175,7 @@ ripgrep_jll（grep）；fd_jll（find）
 已定：**一期提交 General**；二期 2A 完成后再注册三个子包；v1.0 前冻结 API。
 
 - **D7 已定（2A 收尾）**：`LocalRegistry.jl` 与 `PiKitRegistry` 只用于开发/预发布，二者都不进入任何包的依赖；提交 General 仍走 Registrator，登记版本与仓库 commit 的 tree 必须一致（见 `.omp/RULES.md`）。
+- **D8 已定（2D）**：`PiMCP` 保留名称（与上游 `pi-mcp` 对齐），接受 AutoMerge 名称相似度失败，注册时走 `Override AutoMerge: name similarity is okay` 或 maintainer 人工合并；名称长度、`LICENSE`、文档与 compat 仍按规则独立满足。
 
 - **D4 已定（2D）**：`PiSchema` 独立成包，与上游 `pi-schema` 包边界一致；`PiAISDK` 直接依赖它，`PiAgentCore`/`PiDurable` 通过 `PiAISDK` 或显式依赖使用。并入 `PiAISDK` 的方案否决：会让只依赖 schema 的外部项目被迫拉入 HTTP/JSON/AI 依赖，并破坏上游包边界。
 - **D6 已定（2A）**：保留 `PiKit` 为 CLI/聚合层。它只承载 `(@main)(args)`/`main()`、CLI 解析与 print/JSON/RPC/REPL 模式、配置与信任、日志 sink、应用装配（auth/durable/MCP/TUI 等）、发布元数据与兼容别名；不新增核心 AI/agent/工具/会话 API。`PiCodingAgent` 保持纯库，不导出 `main`、不依赖 `PiKit`。`PiKit` 不是第四个核心包；v1.0 API 对等以 `PiAISDK`/`PiAgentCore`/`PiCodingAgent`/`PiDurable` 为准。

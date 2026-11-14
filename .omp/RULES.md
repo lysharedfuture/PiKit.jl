@@ -57,7 +57,9 @@
 - 包名 MUST 至少 5 个 ASCII 字符，MUST NOT 以 `jl` 结尾、以 `Ju` 开头或包含 `julia`。
 - 包代码顶层目录（子包即子包目录）MUST 有 OSI 认可的 `LICENSE`。
 - `Project.toml` MUST 包含 `name`/`uuid`/`version`；`[compat]` MUST 为所有依赖与 `julia` 提供上界，且 `julia` 上界只覆盖有限个 breaking release。
-- 名称相似度 MUST 在提交注册前用 AutoMerge 官方 `meets_distance_check` 对当时 General 全量包名验证通过；判定相似时 MUST 改名，不得依赖 `Override AutoMerge: name similarity is okay` 掩盖长度或许可问题。
+- 名称相似度 MUST 在提交注册前用 AutoMerge 官方 `meets_distance_check` 对当时 General 全量包名验证。
+- 判定相似时 MUST 先评估改名；若因与上游包名对齐而保留（例如 `PiMCP` 与已注册 `PiMPC` 距离 1），MUST 在 General PR 中写明理由、请求 maintainer 施加 `Override AutoMerge: name similarity is okay` 或人工合并，并在 ROADMAP/变更文档记录该决定。
+- `Override AutoMerge: name similarity is okay` MUST NOT 用于掩盖名称长度、`LICENSE`、文档或 compat 问题；这些门禁仍须独立满足。
 - 注册顺序 MUST 为 `PiAISDK → PiAgentCore → PiCodingAgent → PiKit`；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
 - 版本策略：破坏性变更升 minor（`0.x` 内即为 minor），否则 patch；`PiKit` 的 `[compat]` 与三个子包版本 MUST 同步。已注册版本 MUST NOT 重复使用。
 - 提交注册前 MUST 运行 `scripts/check-project-rules.jl`，失败不得触发 Registrator。
