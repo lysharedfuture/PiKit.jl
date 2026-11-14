@@ -32,7 +32,7 @@
 
 ### Requirement: Configuration precedence
 
-`config` SHALL 读取 `PIKIT_AGENT_DIR` 或 `~/.pikit/agent` 下的用户设置，以及受信任时的项目 `.pikit/settings.json`；优先级 MUST 为 CLI > 项目（信任时）> 用户 > 默认；支持 `model`、`provider`、`thinking`、`defaultTools`、`sessionDir`、`autoCompaction`、`autoRetry`、`reserveTokens`、`keepRecentTokens`、`retry`、`cacheRetention` 与 `apiKeys`。
+`config` SHALL 读取 `PIKIT_AGENT_DIR` 或 `~/.pikit/agent` 下的用户设置，以及受信任时的项目 `.pikit/settings.json`；优先级 MUST 为 CLI > 项目（信任时）> 用户 > 默认；支持 `model`、`provider`、`thinking`、`defaultTools`、`sessionDir`、`autoCompaction`、`autoRetry`、`reserveTokens`、`keepRecentTokens`、`retry`、`cacheRetention` 与 `apiKeys`。CLI MUST 新增 `--durable-store <path>`、`--durable-read-only` 与 `--durable-fsync`：store 路径对 `print`/`rpc`/`repl` 生效；只读与 fsync MUST 只在提供 store 时有效；缺少路径、路径为目录或无写权限 MUST 在启动时以配置错误退出，MUST NOT 回退到非 durable 模式。`--json`/`--mode json` 的 stdout 保持纯协议，durable 日志 MUST NOT 进入 stdout。
 
 #### Scenario: CLI overrides settings
 
@@ -48,6 +48,16 @@
 
 - **WHEN** 项目未受信任但存在 AGENTS.md
 - **THEN** 上下文文件仍被收集
+
+#### Scenario: Missing store path fails fast
+
+- **WHEN** 传入 `--durable-store` 但无路径
+- **THEN** CLI 以非零状态退出并说明参数错误
+
+#### Scenario: Read-only requires store
+
+- **WHEN** 只传 `--durable-read-only` 或 `--durable-fsync`
+- **THEN** CLI 以非零状态退出，不启动会话
 
 ### Requirement: Print mode
 

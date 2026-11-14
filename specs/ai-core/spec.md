@@ -242,3 +242,31 @@ Provider 注册项 MUST 包含 `id`、`api`、`base_url`、环境变量映射、
 
 - **WHEN** 注册 OpenAI 与 Azure 的 Responses provider
 - **THEN** 二者都能解析模型并调用同一 `openai-responses` 映射，URL 与认证按 provider 区分
+
+### Requirement: Deferred response handle
+
+`AI` SHALL 提供 `DeferredHandle`，字段 MUST 包含 `provider`、`model_id`、`api`、`id`，并 MAY 包含 `expires_at`、`poll_after_ms`、`data`。`AssistantMessage` MUST 新增可选 `deferred::Union{Nothing,DeferredHandle}`；当 `stop_reason == "deferred"` 时 MUST 携带 handle，其他 stop reason MUST NOT 携带。JSON 编解码 MUST 使用 `deferred` 键并保留未知内部字段。
+
+#### Scenario: Deferred message round-trips
+
+- **WHEN** 序列化带 handle 的 `stop_reason="deferred"` assistant 消息并反序列化
+- **THEN** handle 的所有字段保持不变
+
+#### Scenario: Non-deferred message rejects handle
+
+- **WHEN** 构造 `stop_reason="stop"` 且带 `deferred` 的 assistant 消息
+- **THEN** 构造或校验失败
+
+### Requirement: Provider deferred capabilities
+
+Provider 注册项 MUST 允许可选的 `fetch_deferred(model, handle, options)` 与 `cancel_deferred(model, handle, options)`。未注册能力的 Provider MUST 在 generation 任务请求轮询时返回明确的“不支持 deferred”错误，MUST NOT 抛出未捕获异常。轮询结果 MUST 复用与普通流相同的 assistant 消息与事件语义。
+
+#### Scenario: Provider without deferred rejects polling
+
+- **WHEN** 对只注册了 `stream` 的 Provider 调用 deferred 轮询
+- **THEN** 返回结构化错误，durable 任务按重试策略结束
+
+#### Scenario: Deferred fetch returns final message
+
+- **WHEN** 具备 `fetch_deferred` 的 Provider 返回最终 assistant 消息
+- **THEN** 该消息写入会话并使 submission 进入 `done`

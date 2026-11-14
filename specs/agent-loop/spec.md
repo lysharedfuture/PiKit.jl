@@ -27,7 +27,7 @@
 
 ### Requirement: Tool declaration reconciliation
 
-循环 SHALL 从 transcript 的 system `tools_added`/`tools_removed` 重放当前工具集，并与 `context.tools` 求差；存在差异时 MUST 在首条非 system 消息前插入或更新 system 消息，空字段 MUST 省略。
+循环 SHALL 从 transcript 的 system `tools_added`/`tools_removed` 重放当前工具集，并与 `context.tools` 求差；存在差异时 MUST 在首条非 system 消息前插入或更新 system 消息，空字段 MUST 省略。`Tool` SHALL 包含 `name`、`description`、`parameters`、`execute`，并 MUST 新增 `replay::Symbol` 与 `output_schema::Union{Nothing,AbstractDict}`；`replay` MUST 只接受 `:never` 或 `:safe`，默认 `:never`；`output_schema` 存在时 MUST 是 JSON Schema 对象。声明转换到 `ToolDeclaration` MUST 仍只发送 `name`/`description`/`parameters`，MUST NOT 把 `replay` 或 `output_schema` 发给模型。
 
 #### Scenario: Tool set change is recorded
 
@@ -38,6 +38,16 @@
 
 - **WHEN** 工具集与重放结果一致
 - **THEN** 不新增 system 消息
+
+#### Scenario: Default replay is never
+
+- **WHEN** 以旧构造方式创建工具
+- **THEN** `tool.replay == :never`
+
+#### Scenario: Declaration excludes durable-only fields
+
+- **WHEN** 工具带 `replay=:safe` 与 `output_schema`
+- **THEN** `to_tool_declaration` 的输出不含这两个字段
 
 ### Requirement: Parallel and sequential tool execution
 
