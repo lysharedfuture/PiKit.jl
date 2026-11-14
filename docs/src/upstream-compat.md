@@ -84,6 +84,10 @@ Unfinished implementation, registration and proof items are tracked in
 2A registration/release (tasks 7.2/7.3), 2C snapshot harness (2.1), live provider
 smoke (9.1), and the phase-2 strict gate (9.3), plus the unstarted 2B/2D plans.
 The per-provider smoke table above records `not run` until credentials are used.
+Third-party design-reference claims were audited on 2026-11-15: the six phase-1
+Agentif/LLMTools “borrow” items and the phase-2 `worker_tools.jl` reference are
+not implemented (no code, tests or dependencies). See
+`PIKIT_JULIA_PORT_PLAN.md` sections “其他一期设计参考” and “二期设计参考”.
 
 ## Known deviations
 

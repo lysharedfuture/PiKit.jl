@@ -104,7 +104,7 @@ v1.0 判据：三个核心上游包（core/coding-agent/durable）的公开 API 
 
 ## 设计参考 / Design References
 
-- `worker_tools.jl`（LLMTools/Agentif）：Julia worker 池、`remote_eval`、输出投影、worker 生命周期。仅作 2B/3C/3D 评估参考，不承诺交付；触发条件：需要 Julia worker 执行模型。
+- `worker_tools.jl`（LLMTools/Agentif）：Julia worker 池、`remote_eval`、输出投影、worker 生命周期。仅作 2B/3C/3D 评估参考，不承诺交付；截至 2026-11-15 未交付、未实现，2B/3C/3D 均未启动。触发条件：需要 Julia worker 执行模型。
 
 ## 未完成项 / Open Items（2026-11-15）
 
