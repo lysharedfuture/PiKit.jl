@@ -22,7 +22,7 @@ PiDurable = {path = "PiDurable"}
 PiAISDK = "0.2"
 PiAgentCore = "0.2"
 PiCodingAgent = "0.2"
-PiDurable = "0.1"
+PiDurable = "0.2"
 julia = "1.13"
 
 [extras]

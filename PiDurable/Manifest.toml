@@ -168,7 +168,7 @@ version = "0.2.0"
 deps = ["Dates", "Logging", "PiAISDK", "PiAgentCore", "Random", "UUIDs"]
 path = "."
 uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
-version = "0.1.0"
+version = "0.2.0"
 
 [[deps.PrecompileTools]]
 deps = ["Preferences"]

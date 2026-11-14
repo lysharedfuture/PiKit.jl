@@ -20,7 +20,7 @@ explicit confirmation per `.omp/RULES.md`.
 |---|---|---|---|---|
 | 1 | `PiAISDK` | `PiAISDK` | `0.2.0` | HTTP/JSON + stdlib |
 | 2 | `PiAgentCore` | `PiAgentCore` | `0.2.0` | `PiAISDK` |
-| 3 | `PiDurable` | `PiDurable` | `0.1.0` | `PiAISDK`, `PiAgentCore` |
+| 3 | `PiDurable` | `PiDurable` | `0.2.0` | `PiAISDK`, `PiAgentCore` |
 | 4 | `PiCodingAgent` | `PiCodingAgent` | `0.2.0` | `PiAISDK`, `PiAgentCore` |
 | 5 | `PiKit` | root | `0.2.0` | all four packages |
 
@@ -80,7 +80,7 @@ Release notes:
 
 Release notes:
 
-## PiDurable 0.1.0
+## PiDurable 0.2.0
 
 Initial release of the JSONL format-1 durable harness.
 

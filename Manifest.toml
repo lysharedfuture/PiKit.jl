@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "7ab2d82cebcb46c979d7d2c5bdbd1265d5f6e9be"
+project_hash = "6eaef54addbd2f00eaeffb45ce335bf1cf4ca8ca"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -174,7 +174,7 @@ version = "0.2.0"
 deps = ["Dates", "Logging", "PiAISDK", "PiAgentCore", "Random", "UUIDs"]
 path = "PiDurable"
 uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
-version = "0.1.0"
+version = "0.2.0"
 
 [[deps.PiKit]]
 deps = ["Base64", "Dates", "Logging", "PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"]
