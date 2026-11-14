@@ -4,7 +4,7 @@
 
 定义二期拆包后的 Julia 包边界：目录与 manifest、单向依赖、公开 API 连续性、CLI 层级、日志安装点、独立测试与注册，以及拆包前后必须保持一致的外部行为。目标是让 `PiAISDK`、`PiAgentCore`、`PiCodingAgent` 可单独依赖，同时 `PiKit 0.2` 对一期用户保持源码兼容。
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Package graph and dependency direction
 
