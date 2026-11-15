@@ -13,7 +13,8 @@
 using Dates
 
 const SKIP_DIRS = Set([".git", ".upstream", "node_modules", "build", "changes"])
-const PACKAGES = ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiKit"]
+const PACKAGES = ["PiSchema", "PiTelemetry", "PiAISDK", "PiAgentCore", "PiDurable",
+                  "PiMCP", "PiCodingAgent", "PiKit"]
 const KIND_ORDER = ["src", "test", "tooling"]
 const HISTORY_MARKER = "<!-- count-lines:history -->"
 
