@@ -1,33 +1,137 @@
 #!/usr/bin/env julia
-# Count non-empty Julia code lines per package and category.
+# Count non-empty Julia lines and non-empty, non-comment code lines.
 #
 #   julia --startup-file=no scripts/count-lines.jl
 #   julia --startup-file=no scripts/count-lines.jl --format json
+#   julia --startup-file=no scripts/count-lines.jl --record docs/src/code-stats.md
 #
-# "Non-empty" means a line whose stripped text is non-empty; comments and
-# docstrings are included. Generated/build/vendor directories are skipped.
+# "Non-empty" means a line whose stripped text is non-empty. "Code" excludes
+# blank lines, comment-only lines and `#= ... =#` blocks; inline trailing
+# comments still count as code. Docstrings and multi-line strings count as code.
+# Only Julia (.jl) files are counted; generated/build/vendor directories are skipped.
+
+using Dates
 
 const SKIP_DIRS = Set([".git", ".upstream", "node_modules", "build", "changes"])
 const PACKAGES = ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiKit"]
 const KIND_ORDER = ["src", "test", "tooling"]
+const HISTORY_MARKER = "<!-- count-lines:history -->"
 
 struct Stats
     files::Int
-    lines::Int
+    nonempty::Int
+    code::Int
 end
-Stats() = Stats(0, 0)
+Stats() = Stats(0, 0, 0)
 
 function add!(a::Stats, b::Stats)
-    return Stats(a.files + b.files, a.lines + b.lines)
+    return Stats(a.files + b.files, a.nonempty + b.nonempty, a.code + b.code)
 end
 
-function count_file!(s::Stats, path::AbstractString)
+# Classify each physical line. This is a deliberately small lexer: it tracks
+# nested `#= =#` blocks and multi-line strings so comment-looking text inside a
+# string is not mistaken for a comment.
+function count_code_lines(lines)
+    code = 0
+    block_depth = 0
+    in_triple = false
+    for raw in lines
+        line = raw
+        has_code = false
+        i = firstindex(line)
+        while i <= lastindex(line)
+            if block_depth > 0
+                if startswith(line[i:end], "#=")
+                    block_depth += 1
+                    i = nextind(line, i, 2)
+                    continue
+                elseif startswith(line[i:end], "=#")
+                    block_depth -= 1
+                    i = nextind(line, i, 2)
+                    continue
+                end
+                i = nextind(line, i)
+                continue
+            end
+            if in_triple
+                found = findnext("\"\"\"", line, i)
+                j = found === nothing ? nothing : first(found)
+                if j === nothing
+                    isempty(strip(line)) || (has_code = true)
+                    i = lastindex(line) + 1
+                    continue
+                else
+                    has_code = true
+                    in_triple = false
+                    i = nextind(line, j, 3)
+                    continue
+                end
+            end
+            c = line[i]
+            if isspace(c)
+                i = nextind(line, i)
+                continue
+            elseif startswith(line[i:end], "#=")
+                block_depth += 1
+                i = nextind(line, i, 2)
+                continue
+            elseif c == '#'
+                break
+            elseif startswith(line[i:end], "\"\"\"")
+                has_code = true
+                in_triple = true
+                i = nextind(line, i, 3)
+                continue
+            elseif c == '"'
+                has_code = true
+                i = nextind(line, i)
+                while i <= lastindex(line)
+                    ch = line[i]
+                    if ch == '\\'
+                        i = nextind(line, i)
+                        i <= lastindex(line) && (i = nextind(line, i))
+                    elseif ch == '"'
+                        i = nextind(line, i)
+                        break
+                    else
+                        i = nextind(line, i)
+                    end
+                end
+                continue
+            elseif c == '\''
+                has_code = true
+                i = nextind(line, i)
+                while i <= lastindex(line)
+                    ch = line[i]
+                    if ch == '\\'
+                        i = nextind(line, i)
+                        i <= lastindex(line) && (i = nextind(line, i))
+                    elseif ch == '\''
+                        i = nextind(line, i)
+                        break
+                    else
+                        i = nextind(line, i)
+                    end
+                end
+                continue
+            else
+                has_code = true
+                i = nextind(line, i)
+            end
+        end
+        has_code && (code += 1)
+    end
+    return code
+end
+
+function count_file!(path::AbstractString)
     text = read(path, String)
-    lines = count(l -> !isempty(strip(l)), split(text, '\n'))
-    return Stats(s.files + 1, s.lines + lines)
+    lines = split(text, '\n')
+    nonempty = count(l -> !isempty(strip(l)), lines)
+    return Stats(1, nonempty, count_code_lines(lines))
 end
 
-function count_tree(root::AbstractString; predicate)
+function count_tree(root::AbstractString; predicate=p -> true)
     stats = Stats()
     isdir(root) || return stats
     for (dir, dirs, files) in walkdir(root)
@@ -35,8 +139,7 @@ function count_tree(root::AbstractString; predicate)
         for name in files
             endswith(name, ".jl") || continue
             path = joinpath(dir, name)
-            predicate(path) || continue
-            stats = add!(stats, count_file!(Stats(), path))
+            predicate(path) && (stats = add!(stats, count_file!(path)))
         end
     end
     return stats
@@ -44,62 +147,56 @@ end
 
 function package_stats(root::AbstractString, package::AbstractString)
     pkgdir = package == "PiKit" ? root : joinpath(root, package)
-    src = Stats()
-    test = Stats()
-    tooling = Stats()
     if package == "PiKit"
-        src = add!(src, count_tree(joinpath(pkgdir, "src"); predicate=p -> true))
-        test = add!(test, count_tree(joinpath(pkgdir, "test"); predicate=p -> true))
-        tooling = add!(tooling, count_tree(joinpath(pkgdir, "scripts"); predicate=p -> endswith(p, ".jl")))
+        src = count_tree(joinpath(pkgdir, "src"))
+        test = count_tree(joinpath(pkgdir, "test"))
+        tooling = count_tree(joinpath(pkgdir, "scripts"); predicate=p -> endswith(p, ".jl"))
         makefile = joinpath(pkgdir, "docs", "make.jl")
-        isfile(makefile) && (tooling = add!(tooling, count_file!(Stats(), makefile)))
+        isfile(makefile) && (tooling = add!(tooling, count_file!(makefile)))
     else
-        src = count_tree(joinpath(pkgdir, "src"); predicate=p -> true)
-        ext = joinpath(pkgdir, "ext")
-        src = add!(src, count_tree(ext; predicate=p -> true))
-        test = count_tree(joinpath(pkgdir, "test"); predicate=p -> true)
+        src = count_tree(joinpath(pkgdir, "src"))
+        src = add!(src, count_tree(joinpath(pkgdir, "ext")))
+        test = count_tree(joinpath(pkgdir, "test"))
+        tooling = Stats()
     end
     return Dict("src" => src, "test" => test, "tooling" => tooling)
 end
 
-function collect_all(root::AbstractString)
-    return Dict(pkg => package_stats(root, pkg) for pkg in PACKAGES)
-end
+collect_all(root::AbstractString) = Dict(pkg => package_stats(root, pkg) for pkg in PACKAGES)
 
-function print_markdown(all)
-    println("| Package | Source | Tests | Tooling | Total |")
-    println("|---|---:|---:|---:|---:|")
+function markdown_table(all)
+    io = IOBuffer()
+    println(io, "| Package | Kind | Files | Non-empty | Code |")
+    println(io, "|---|---|---:|---:|---:|")
     totals = Dict(k => Stats() for k in KIND_ORDER)
     grand = Stats()
     for pkg in PACKAGES
-        row = all[pkg]
-        total = Stats()
+        pkg_total = Stats()
         for k in KIND_ORDER
-            total = add!(total, row[k])
-            totals[k] = add!(totals[k], row[k])
+            s = all[pkg][k]
+            println(io, "| `", pkg, "` | ", k, " | ", s.files, " | ", s.nonempty, " | ", s.code, " |")
+            totals[k] = add!(totals[k], s)
+            pkg_total = add!(pkg_total, s)
         end
-        grand = add!(grand, total)
-        println("| `", pkg, "` | ", row["src"].lines, " | ", row["test"].lines,
-                " | ", row["tooling"].lines, " | ", total.lines, " |")
+        println(io, "| `", pkg, "` | **total** | ", pkg_total.files, " | ", pkg_total.nonempty, " | ", pkg_total.code, " |")
+        grand = add!(grand, pkg_total)
     end
-    println("| **Total** | **", totals["src"].lines, "** | **", totals["test"].lines,
-            "** | **", totals["tooling"].lines, "** | **", grand.lines, "** |")
-    println()
-    println("Files: ", grand.files, " (src ", totals["src"].files,
-            ", tests ", totals["test"].files, ", tooling ", totals["tooling"].files, ")")
+    for k in KIND_ORDER
+        println(io, "| **Total** | ", k, " | ", totals[k].files, " | ", totals[k].nonempty, " | ", totals[k].code, " |")
+    end
+    println(io, "| **Total** | **all** | **", grand.files, "** | **", grand.nonempty, "** | **", grand.code, "** |")
+    return String(take!(io))
 end
 
 function print_tsv(all)
-    println("package\tkind\tfiles\tnonempty_lines")
+    println("package\tkind\tfiles\tnonempty\tcode")
     for pkg in PACKAGES, k in KIND_ORDER
         s = all[pkg][k]
-        println(pkg, "\t", k, "\t", s.files, "\t", s.lines)
+        println(pkg, "\t", k, "\t", s.files, "\t", s.nonempty, "\t", s.code)
     end
 end
 
-function json_escape(s::AbstractString)
-    return replace(s, '\\' => "\\\\", '"' => "\\\"", '\n' => "\\n")
-end
+json_escape(s::AbstractString) = replace(s, '\\' => "\\\\", '"' => "\\\"", '\n' => "\\n")
 
 function print_json(all)
     print("{")
@@ -113,16 +210,34 @@ function print_json(all)
             first_kind || print(",")
             first_kind = false
             s = all[pkg][k]
-            print("\"", k, "\":{\"files\":", s.files, ",\"lines\":", s.lines, "}")
+            print("\"", k, "\":{\"files\":", s.files, ",\"nonempty\":", s.nonempty,
+                  ",\"code\":", s.code, "}")
         end
         print("}")
     end
     println("}")
 end
 
+function record!(path::AbstractString, all)
+    isfile(path) || error("history file not found: $path")
+    text = read(path, String)
+    occursin(HISTORY_MARKER, text) ||
+        error("history marker not found in $path: $HISTORY_MARKER")
+    timestamp = Dates.format(Dates.now(Dates.UTC), "yyyy-mm-dd HH:MM:SS") * " UTC"
+    totals = Stats()
+    for pkg in PACKAGES, k in KIND_ORDER
+        totals = add!(totals, all[pkg][k])
+    end
+    block = "\n### $(timestamp)\n\n" * markdown_table(all) *
+            "\nTotals: $(totals.files) files, $(totals.nonempty) non-empty lines, $(totals.code) code lines.\n"
+    write(path, text * block)
+    println("recorded ", timestamp, " in ", path)
+end
+
 function main(args)
     root = normpath(joinpath(@__DIR__, ".."))
     format = "markdown"
+    record_path = nothing
     i = 1
     while i <= length(args)
         arg = args[i]
@@ -134,8 +249,12 @@ function main(args)
             i < length(args) || error("--format requires markdown|tsv|json")
             format = args[i + 1]
             i += 1
+        elseif arg == "--record"
+            i < length(args) || error("--record requires a Markdown path")
+            record_path = args[i + 1]
+            i += 1
         elseif arg in ("-h", "--help")
-            println("Usage: julia scripts/count-lines.jl [--root DIR] [--format markdown|tsv|json]")
+            println("Usage: julia scripts/count-lines.jl [--root DIR] [--format markdown|tsv|json] [--record FILE]")
             return
         else
             error("unknown argument: $arg")
@@ -144,8 +263,9 @@ function main(args)
     end
     format in ("markdown", "tsv", "json") || error("invalid format: $format")
     all = collect_all(root)
+    record_path === nothing || record!(record_path, all)
     if format == "markdown"
-        print_markdown(all)
+        print(markdown_table(all))
     elseif format == "tsv"
         print_tsv(all)
     else
