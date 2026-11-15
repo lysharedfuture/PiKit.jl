@@ -247,6 +247,10 @@
 
 ### 2D-04 遥测显式上下文与脱敏
 
+### 2D-05 Skills 发现、来源与 prompt 注入
+
+### 2D-06 MCP 完整客户端：OAuth、resources、prompts
+
 ## 三期（v0.5–v1.0）
 
 未开始。3A–3E 启动前须在 `specs/development-process/spec.md` 登记必选主题与 ID，再按同一格式记录，每波至少 3 条。

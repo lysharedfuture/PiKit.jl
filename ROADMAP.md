@@ -74,7 +74,7 @@
 |---|---|---|---|
 | **2B durable** | `PiDurable.jl`：持久化运行、effect 记录与 `replay(:never\|:safe)`、`deferred` 轮询、崩溃后续跑、`context_edit` 全语义、compaction `details`/`fromHook` | `kill -9` 后可续跑；durable JSONL store 可被上游 `pi-durable` 打开；重放不重复副作用 | `changes/phase2b-durable-runtime` |
 | **2C ai 广度** | `openai-responses`、`google-generative-ai`/vertex、bedrock、mistral、azure、images/classifiers、OAuth/login、long cache | 每 Provider 一套 mock 请求体快照 + 一次真实手工冒烟 | `changes/phase2c-ai-providers` |
-| **2D schema/mcp/telemetry** | 完整 `PiSchema.jl`（draft-7/2020-12、`$ref`、strict tools、grammar）；`PiMCP.jl` weakdep；`PiTelemetry.jl` 核心包 + NOOP/内存/render + AI 请求 span | schema 通过上游 fixture；MCP 连本地 server；遥测包注册、默认关闭、AI span/event/metrics 可断言 | `changes/phase2d-schema-mcp-telemetry` |
+| **2D schema/mcp/telemetry/skills** | 完整 `PiSchema.jl`（draft-7/2020-12、`$ref`、strict tools、grammar）；`PiMCP.jl` weakdep 且完整 client（stdio/HTTP/Pipe、tools/resources/prompts、OAuth）；`PiTelemetry.jl`；skills core 从 3B 提前（`.pi`/agentDir/`.agents`/`--skill`/settings/override/package skills、GitIgnore） | schema 通过上游 fixture；MCP tools/resources/prompts/OAuth 端到端；skills 可发现、注入并 `/skill:name`；遥测默认关闭且可断言 | `changes/phase2d-schema-mcp-telemetry` |
 
 依赖：2A 代码已完成，2B/2C/2D 可在注册收尾期间并行；2D 的 schema 是 strict tools 的前置（两者都在 2D 收口）。
 
@@ -83,7 +83,7 @@
 | 方向 | 内容 | 说明 | Change |
 |---|---|---|---|
 | **3A TUI** | `PiTUI.jl` 差分渲染、全屏交互、主题、快捷键 | 行式 REPL 保留为 `--no-tui` | 未建档 |
-| **3B 扩展系统** | extensions/Pi packages、skills、prompt templates、themes、自定义工具与 provider | 对应上游 `register*` 与 packages | 未建档 |
+| **3B 扩展系统** | extensions/Pi packages、prompt templates、themes、自定义工具与 provider；package 安装/更新/卸载与 skills 扩展来源 | skills 核心已在 2D；3B 只保留扩展/包管理与 hot reload | 未建档 |
 | **3C 远程执行** | `PiEnv.jl`：SSH daemon + client，与 durable 组合 | 工具执行可路由到远端 | 未建档 |
 | **3D codemode** | 沙箱执行 + 注入工具 | 见 D1；不承诺 1:1 | 未建档 |
 | **3E 补齐** | 分支摘要、virtual models、HTML/share 导出、图片缩放 | 按需求拉动，不阻塞 v1.0 | 未建档 |

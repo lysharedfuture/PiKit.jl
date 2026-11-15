@@ -89,6 +89,20 @@ an upstream-produced store with `JsonlStorage` (task 1.3) and opening a PiKit
 store with upstream `pi-durable` (task 8.1) remain manual gates and were not
 executed in this environment.
 
+## Planned 2D: MCP and skills
+
+| Area | Upstream target | PiKit plan | Status |
+|---|---|---|---|
+| MCP client | `pi-mcp 1.5.0`: JSON-RPC, stdio/Streamable HTTP/Pipe, tools, resources, client OAuth, no prompts | `PiMCP` from scratch; add prompts `list/get`; no `ModelContextProtocol.jl` | planned |
+| Skills | Agent Skills `SKILL.md` discovery/validation, ignore, prompt injection, `/skill:name` | `PiCodingAgent` core; `.pi`/agentDir/`.agents`/`--skill`/settings/override/package sources | planned |
+| Ignore semantics | npm `ignore 7.0.8`: `.gitignore`/`.ignore`/`.fdignore` | `GitIgnore.jl 0.1.x` for `.gitignore`/`.git/info/exclude`; adapter for `.ignore`/`.fdignore` | planned |
+
+Third-party decision: `ModelContextProtocol.jl 0.7.0` is a **server**
+implementation (no client API) with a different dependency stack (JSON3,
+StructTypes, MacroTools, JWTs, URIs, ...), so PiKit does not depend on it.
+`GitIgnore.jl` is dependency-free and git-faithful for `.gitignore`; it is
+preferred over per-path `git check-ignore` subprocesses.
+
 ## Open items
 
 Unfinished implementation, registration and proof items are tracked in

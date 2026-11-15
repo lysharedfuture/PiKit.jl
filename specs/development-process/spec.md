@@ -78,6 +78,8 @@
 | 2 | 2D | 2D-02 | ECMA 正则兼容 |
 | 2 | 2D | 2D-03 | MCP 传输与工具桥接 |
 | 2 | 2D | 2D-04 | 遥测显式上下文与脱敏 |
+| 2 | 2D | 2D-05 | Skills 发现、来源与 prompt 注入 |
+| 2 | 2D | 2D-06 | MCP 完整客户端：OAuth、resources、prompts |
 
 Phase 3 登记表（启动前必须补入主题与 ID）：
 
