@@ -19,13 +19,13 @@ using JSON
                 JSON.json(Dict("jsonrpc" => "2.0", "id" => body["id"],
                     "result" => Dict("protocolVersion" => "2025-11-25",
                         "capabilities" => Dict("tools" => Dict()),
-                        "serverInfo" => Dict("name" => "http-fixture", "version" => "1"))))) 
+                        "serverInfo" => Dict("name" => "http-fixture", "version" => "1")))))
         elseif method == "tools/list"
             @test HTTP.header(req, "Mcp-Session-Id") == "sess-1"
             return HTTP.Response(200, ["Content-Type" => "application/json"],
                 JSON.json(Dict("jsonrpc" => "2.0", "id" => body["id"],
                     "result" => Dict("tools" => [Dict("name" => "t",
-                        "inputSchema" => Dict("type" => "object"))])))) 
+                        "inputSchema" => Dict("type" => "object"))]))))
         elseif method == "notifications/initialized"
             return HTTP.Response(202)
         end
