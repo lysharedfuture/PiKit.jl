@@ -58,3 +58,46 @@ never rewritten. Use `--format markdown|tsv|json` for stdout-only output.
 | **Total** | **all** | **150** | **19154** | **18947** |
 
 Totals: 150 files, 19154 non-empty lines, 18947 code lines.
+
+### 2026-11-15 20:28:12 UTC
+
+| Package | Kind | Files | Non-empty | Code |
+|---|---|---:|---:|---:|
+| `PiSchema` | src | 5 | 1333 | 1311 |
+| `PiSchema` | test | 8 | 527 | 509 |
+| `PiSchema` | tooling | 0 | 0 | 0 |
+| `PiSchema` | **total** | 13 | 1860 | 1820 |
+| `PiTelemetry` | src | 1 | 621 | 604 |
+| `PiTelemetry` | test | 1 | 118 | 118 |
+| `PiTelemetry` | tooling | 0 | 0 | 0 |
+| `PiTelemetry` | **total** | 2 | 739 | 722 |
+| `PiAISDK` | src | 30 | 6905 | 6865 |
+| `PiAISDK` | test | 31 | 2549 | 2509 |
+| `PiAISDK` | tooling | 0 | 0 | 0 |
+| `PiAISDK` | **total** | 61 | 9454 | 9374 |
+| `PiAgentCore` | src | 4 | 1195 | 1192 |
+| `PiAgentCore` | test | 5 | 146 | 140 |
+| `PiAgentCore` | tooling | 0 | 0 | 0 |
+| `PiAgentCore` | **total** | 9 | 1341 | 1332 |
+| `PiDurable` | src | 7 | 1103 | 1103 |
+| `PiDurable` | test | 10 | 327 | 320 |
+| `PiDurable` | tooling | 0 | 0 | 0 |
+| `PiDurable` | **total** | 17 | 1430 | 1423 |
+| `PiMCP` | src | 12 | 1921 | 1919 |
+| `PiMCP` | test | 12 | 586 | 584 |
+| `PiMCP` | tooling | 0 | 0 | 0 |
+| `PiMCP` | **total** | 24 | 2507 | 2503 |
+| `PiCodingAgent` | src | 22 | 4489 | 4485 |
+| `PiCodingAgent` | test | 21 | 822 | 784 |
+| `PiCodingAgent` | tooling | 0 | 0 | 0 |
+| `PiCodingAgent` | **total** | 43 | 5311 | 5269 |
+| `PiKit` | src | 10 | 1301 | 1298 |
+| `PiKit` | test | 13 | 637 | 614 |
+| `PiKit` | tooling | 8 | 1728 | 1640 |
+| `PiKit` | **total** | 31 | 3666 | 3552 |
+| **Total** | src | 91 | 18868 | 18777 |
+| **Total** | test | 101 | 5712 | 5578 |
+| **Total** | tooling | 8 | 1728 | 1640 |
+| **Total** | **all** | **200** | **26308** | **25995** |
+
+Totals: 200 files, 26308 non-empty lines, 25995 code lines.
