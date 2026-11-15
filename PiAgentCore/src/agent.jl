@@ -116,8 +116,7 @@ function Agent(; model=PiAISDK.Model("unconfigured"), tools=Tool[], messages=PiA
         if system_prompt !== nothing || !isempty(tool_list) || sections !== nothing
             sys = PiAISDK.SystemMessage(something(system_prompt, "");
                 sections=sections,
-                tools_added=[Dict{String,Any}("name" => t.name, "description" => t.description,
-                                              "parameters" => t.parameters) for t in tool_list])
+                tools_added=[tool_declaration_dict(t) for t in tool_list])
             pushfirst!(msgs, sys)
         end
     end

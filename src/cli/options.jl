@@ -27,6 +27,9 @@ Base.@kwdef mutable struct CLIOptions
     api_key::Union{Nothing,String} = nothing
     thinking::Union{Nothing,String} = nothing
     tools::Union{Nothing,String} = nothing
+    skills::Vector{String} = String[]
+    no_skills::Bool = false
+    mcp_login::Union{Nothing,String} = nothing
     exclude_tools::Union{Nothing,String} = nothing
     no_builtin_tools::Bool = false
     no_tools::Bool = false
@@ -84,6 +87,12 @@ function _assign_option!(opts::CLIOptions, arg::String, args, i)
         v, i = _need_value(args, i, arg); opts.thinking = v
     elseif arg == "-t" || arg == "--tools"
         v, i = _need_value(args, i, arg); opts.tools = v
+    elseif arg == "--skill"
+        v, i = _need_value(args, i, arg); push!(opts.skills, v)
+    elseif arg == "--no-skills"
+        opts.no_skills = true
+    elseif arg == "--mcp-login"
+        v, i = _need_value(args, i, arg); opts.mcp_login = v
     elseif arg == "-xt" || arg == "--exclude-tools"
         v, i = _need_value(args, i, arg); opts.exclude_tools = v
     elseif arg == "-nbt" || arg == "--no-builtin-tools"
@@ -255,6 +264,9 @@ Options:
   --provider <name>           Provider name
   --model <provider/id>       Model selector or plain model id
   --api-key <key>             API key override
+  --skill <path>              Load a skill file or directory (repeatable)
+  --no-skills                 Disable automatic skill discovery
+  --mcp-login <server>        Run the OAuth sign-in flow for an MCP server
   --thinking <level>          off|minimal|low|medium|high|xhigh|max
   -t, --tools <list>          Comma-separated tools; +/- form modifies defaults
   -xt, --exclude-tools <list> Remove tools; supports *

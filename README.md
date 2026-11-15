@@ -14,23 +14,28 @@ upstream authors.
 
 ## Install
 
-Four packages make up the stack, in dependency order:
+Eight packages make up the stack, in dependency order:
 
 | Package | Contents |
 |---|---|
-| `PiAISDK` | message/content types, SSE streams, providers, model catalog, credentials, retry/overflow |
+| `PiSchema` | zero-dependency JSON Schema compiler (draft 2020-12/7, refs, formats, coerce) |
+| `PiTelemetry` | zero-dependency telemetry context, NOOP/in-memory spans, metrics, trace render |
+| `PiAISDK` | message/content types, SSE streams, providers, model catalog, credentials, retry/overflow, strict tools |
 | `PiAgentCore` | agent loop, hooks, queues, abort, event model |
 | `PiCodingAgent` | coding tools, session v3, compaction, system prompt, `AgentSession` runtime |
 | `PiDurable` | JSONL format-1 durable store, atomic commits, tasks, replay, deferred polling |
+| `PiMCP` | MCP client: JSON-RPC, stdio/Pipe/HTTP transports, tools/resources/prompts, OAuth |
 | `PiKit` | CLI (`print`/`json`/`rpc`/`repl`), config/trust, log sink, `PiKit.main` |
 
 ```julia
 using Pkg
-Pkg.add(["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiKit"])  # once registered
+Pkg.add(["PiSchema", "PiTelemetry", "PiAISDK", "PiAgentCore", "PiDurable",
+         "PiMCP", "PiCodingAgent", "PiKit"])  # once registered
 Pkg.develop(path="/path/to/PiKit")   # local development: root project resolves the subpackages
 ```
 
-`PiAISDK ← PiAgentCore ← PiCodingAgent ← PiKit` is the only allowed dependency
+`PiSchema`/`PiTelemetry` feed `PiAISDK`, then `PiAgentCore`, `PiDurable`,
+`PiMCP`, `PiCodingAgent` and finally `PiKit`; that is the only allowed dependency
 direction. Installing `PiAISDK` alone does not pull in the CLI, tools or session
 implementation. Requires Julia 1.13+.
 

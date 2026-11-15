@@ -8,7 +8,7 @@ explicit confirmation per `.omp/RULES.md`.
 
 1. Phase-1 registration `PiKit v0.1.1` is merged and TagBot created its tags.
 2. The worktree is clean and each package passes `Pkg.test()`.
-3. `scripts/check-project-rules.jl` passes for all five packages.
+3. `scripts/check-project-rules.jl` passes for all eight packages.
 4. `scripts/check-registry-parity.jl` passes for versions already in
    `PiKitRegistry`; never register the same version with a different tree.
 5. Local registry entries are development-only; General registration uses
@@ -18,14 +18,17 @@ explicit confirmation per `.omp/RULES.md`.
 
 | Order | Package | Subdir | Version | Depends on |
 |---|---|---|---|---|
-| 1 | `PiAISDK` | `PiAISDK` | `0.2.0` | HTTP/JSON + stdlib |
-| 2 | `PiAgentCore` | `PiAgentCore` | `0.2.0` | `PiAISDK` |
-| 3 | `PiDurable` | `PiDurable` | `0.2.0` | `PiAISDK`, `PiAgentCore` |
-| 4 | `PiCodingAgent` | `PiCodingAgent` | `0.2.0` | `PiAISDK`, `PiAgentCore` |
-| 5 | `PiKit` | root | `0.2.0` | all four packages |
+| 1 | `PiSchema` | `PiSchema` | `0.2.0` | none |
+| 2 | `PiTelemetry` | `PiTelemetry` | `0.2.0` | none |
+| 3 | `PiAISDK` | `PiAISDK` | `0.2.0` | `PiSchema`, `PiTelemetry` |
+| 4 | `PiAgentCore` | `PiAgentCore` | `0.2.0` | `PiAISDK` |
+| 5 | `PiDurable` | `PiDurable` | `0.2.0` | `PiAISDK`, `PiAgentCore` |
+| 6 | `PiMCP` | `PiMCP` | `0.2.0` | JSON/HTTP/stdlib |
+| 7 | `PiCodingAgent` | `PiCodingAgent` | `0.2.0` | `PiAISDK`, `PiAgentCore`, `PiMCP`, GitIgnore |
+| 8 | `PiKit` | root | `0.2.0` | all library packages |
 
-`PiDurable` must be registered before `PiKit 0.2.0` because the root package
-depends on it. Registration order is fixed; each package must be merged before
+`PiSchema`, `PiTelemetry` and `PiMCP` must be registered before `PiAISDK` /
+`PiCodingAgent` / `PiKit 0.2.0` because those packages depend on them. Registration order is fixed; each package must be merged before
 the next non-independent package.
 
 ## Registrator comments

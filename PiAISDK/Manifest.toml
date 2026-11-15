@@ -1,8 +1,8 @@
 # This file is machine-generated - editing it directly is not advised
 
-julia_version = "1.13.3"
+julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "483de16a331be8de657e5c096befddd256b537dd"
+project_hash = "77296aed2ff2ddc7d4939318b1db5be3443ab2de"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -123,7 +123,7 @@ version = "2.28.1010+0"
 
 [[deps.MozillaCACerts_jll]]
 uuid = "14a3606d-f60d-562e-9121-12d972cd8159"
-version = "2026.10.20"
+version = "2026.11.5"
 
 [[deps.NetworkOptions]]
 uuid = "ca575930-c2e3-43a9-ace4-1e988b2c1908"
@@ -149,7 +149,7 @@ uuid = "69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
 version = "3.0.6"
 
 [[deps.PiAISDK]]
-deps = ["Base64", "Dates", "FileWatching", "HTTP", "JSON", "Logging", "Random", "SHA", "Sockets"]
+deps = ["Base64", "Dates", "FileWatching", "HTTP", "JSON", "Logging", "PiSchema", "PiTelemetry", "Random", "SHA", "Sockets"]
 path = "."
 uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 version = "0.2.0"
@@ -157,6 +157,16 @@ weakdeps = ["OpenSSL"]
 
     [deps.PiAISDK.extensions]
     PiAIOpenSSLExt = "OpenSSL"
+
+[[deps.PiSchema]]
+path = "../PiSchema"
+uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+version = "0.2.0"
+
+[[deps.PiTelemetry]]
+path = "../PiTelemetry"
+uuid = "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07"
+version = "0.2.0"
 
 [[deps.PrecompileTools]]
 deps = ["Preferences"]

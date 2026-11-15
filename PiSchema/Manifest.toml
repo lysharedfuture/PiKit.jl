@@ -1,0 +1,10 @@
+# This file is machine-generated - editing it directly is not advised
+
+julia_version = "1.13.4"
+manifest_format = "2.1"
+project_hash = "60bcfd5510c67f51a92b1655df099b5ac4ae2df8"
+
+[[deps.PiSchema]]
+path = "."
+uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+version = "0.2.0"

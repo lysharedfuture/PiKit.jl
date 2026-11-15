@@ -332,6 +332,10 @@ function run_loop(context::AgentContext, new_messages, config::AgentLoopConfig,
                (assistant.stop_reason == "length" && has_tool_calls)
                 tool_results, all_terminate = execute_tool_calls(context, assistant, config, signal, emit)
                 append!(produced, tool_results)
+                # Tool results are conversation state for the next request, not
+                # only emitted events; OpenAI-compatible APIs reject a tool call
+                # without its following tool messages.
+                append!(messages, tool_results)
             end
             emit(TurnEndEvent(assistant, tool_results))
             if all_terminate && !isempty(tool_results)

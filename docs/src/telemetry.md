@@ -1,0 +1,5 @@
+# PiTelemetry
+
+```@autodocs
+Modules = [PiTelemetry]
+```

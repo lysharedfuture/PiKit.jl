@@ -241,15 +241,45 @@
 
 ### 2D-01 JSON Schema 编译与 unevaluated 语义
 
+- 上游：packages/schema/src/compiler.ts:1
+- 观察：上游把 draft 2020-12/7 schema 编译成闭包，支持 `$ref`/`$dynamicRef`、`unevaluatedProperties`/`unevaluatedItems`、formats 与 coerce，且不使用 `eval`；官方 suite 通过 2,222/2,223 core 测试。
+- Julia 方案：`PiSchema` 零依赖编译为校验器闭包，覆盖 draft 选择、`$id`/`$anchor`/动态引用、`unevaluated*`、formats 与 `coerce`/`parse`；vendor 官方 JSON-Schema-Test-Suite 并按精确 `KNOWN_FAILURES` 白名单门禁（名单外零失败，名单内必须失败）。当前已知差异集中在 IDNA/IRI/URI/ECMA 正则，报告逐条列出。
+- 结论：采纳
+
 ### 2D-02 ECMA 正则兼容
+
+- 上游：packages/schema/src/formats/index.ts:1
+- 观察：上游 formats 依赖 JavaScript 正则语义；Julia `Regex` 使用 PCRE2，字符类、Unicode 属性与回溯行为不保证一致。
+- Julia 方案：`PiSchema` 不静默降级：不支持或无法安全翻译的 pattern/format 直接报错；format 与 pattern 差异单独统计并列入 `KNOWN_FAILURES`，避免用“通过率”掩盖语义差异。
+- 结论：Julia 生态缺口
 
 ### 2D-03 MCP 传输与工具桥接
 
+- 上游：packages/mcp/src/transports/stdio.ts:1
+- 观察：上游手写 JSON-RPC 关联、stdio 换行 framing、Streamable HTTP 的 session/GET 流与 Pipe；工具以 `mcp__server__tool` 命名并规整输入 schema，失败以 `isError` 结果返回。
+- Julia 方案：`PiMCP` 用 `JSON`/`HTTP`/`Sockets` 实现同一套传输与客户端；stdio 关闭按 stdin→SIGTERM→SIGKILL 升级；`PiCodingAgent` 读取 `mcpServers`，按 server 禁用失败、注册工具与 resources 工具，无配置时不启动进程。
+- 结论：采纳
+
 ### 2D-04 遥测显式上下文与脱敏
+
+- 上游：packages/telemetry/src/index.ts:1
+- 观察：上游 telemetry 是显式 context 契约，无 exporter、无全局 current-span；NOOP 与内存实现并存；属性只放 ID/计数/状态，`render_trace` 只渲染传入 span。
+- Julia 方案：`PiTelemetry` 零依赖实现 context/span、NOOP、内存 store、metrics、propagation 与森林 render；`PiAISDK` 通过 `StreamOptions.telemetry` 接入 `pi.ai.request`/`pi.ai.poll`，不记录 prompt/结果/凭据，`PIKIT_TELEMETRY=off` 零记录。
+- 结论：采纳
 
 ### 2D-05 Skills 发现、来源与 prompt 注入
 
+- 上游：packages/coding-agent/src/core/skills.ts:1
+- 观察：上游按 `SKILL.md` frontmatter、ignore 规则与来源合并发现 skills，以 `<available_skills>` 注入 prompt，并支持 `/skill:name` 显式调用；同名冲突产生诊断而非静默覆盖。
+- Julia 方案：`PiCodingAgent` 实现相同发现/校验/冲突/调用语义，来源扩展为 `.pi`、agentDir、`.agents`、`--skill`、settings 与 package；`.gitignore`/`.git/info/exclude` 交给 `GitIgnore.jl`，`.ignore`/`.fdignore` 用同一 matcher 的内存规则适配；`--no-skills` 关闭自动发现。
+- 结论：采纳
+
 ### 2D-06 MCP 完整客户端：OAuth、resources、prompts
+
+- 上游：packages/mcp/src/oauth/flow.ts:1
+- 观察：上游 client 实现 RFC 9728/8414 discovery、DCR/CIMD、PKCE、loopback、refresh 与 401 重试一次，并暴露 resources；prompts `list/get` 缺失。
+- Julia 方案：`PiMCP` 定义 storage/auth-provider 注入点，不依赖 `PiAISDK`；实现 discovery、DCR、PKCE、token refresh/401 重试与 loopback 回调；`PiCodingAgent` 把凭据写入 agent store、注册三个只读 resources 工具，并把 prompts 映射为 `/mcp:prompt`，不注册为 Tool。
+- 结论：采纳
 
 ## 三期（v0.5–v1.0）
 

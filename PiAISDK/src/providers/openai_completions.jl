@@ -42,6 +42,28 @@ end
 
 openai_message(::AbstractMessage) = nothing
 
+function _completions_tool(t, model)
+    grammar = grammar_tool(t, model)
+    if grammar !== nothing
+        return Dict{String,Any}(
+            "type" => "custom",
+            "custom" => Dict{String,Any}(
+                "name" => _tool_name(t),
+                "description" => String(t isa ToolDeclaration ? t.description : get(t, "description", "")),
+                "format" => Dict{String,Any}(
+                    "type" => "grammar",
+                    "grammar" => Dict{String,Any}("syntax" => grammar.syntax,
+                                                 "definition" => grammar.definition))))
+    end
+    d = tool_declaration_json(t)
+    params, strict = strict_tool_parameters(t, model)
+    d["parameters"] = params
+    if _compat(model, "supportsStrictMode", true) !== false
+        d["strict"] = strict === nothing ? false : strict
+    end
+    return Dict{String,Any}("type" => "function", "function" => d)
+end
+
 function _message_has_tool_history(messages)
     for m in messages
         m isa ToolResultMessage && return true
@@ -67,7 +89,7 @@ function build_openai_body(model::Model, ctx::LLMContext, opts::StreamOptions)
     end
     _compat(model, "supportsStore", false) && (body["store"] = false)
     if !isempty(tools) || _message_has_tool_history(ctx.messages)
-        body["tools"] = Any[tool_declaration_json(t) for t in tools]
+        body["tools"] = Any[_completions_tool(t, model) for t in tools]
         isempty(tools) || (body["tool_choice"] = "auto")
     end
     opts.temperature === nothing || (body["temperature"] = opts.temperature)
@@ -270,6 +292,18 @@ function _consume_openai_stream(s, io, model, opts, partial, started::Ref{Bool})
                 opts.on_provider_stream_event(chunk, model)
             catch err
                 @debug "provider stream observer failed" _group=LOG_TAG exception=(err, catch_backtrace())
+            end
+        end
+        if partial.response_id === nothing
+            rid = get(chunk, "id", nothing)
+            if rid isa AbstractString && !isempty(rid)
+                partial.response_id = String(rid)
+            end
+        end
+        if partial.response_model === nothing
+            rmodel = get(chunk, "model", nothing)
+            if rmodel isa AbstractString && !isempty(rmodel) && rmodel != model.id
+                partial.response_model = String(rmodel)
             end
         end
         apply_usage(get(chunk, "usage", nothing))

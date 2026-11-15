@@ -64,7 +64,7 @@ end
     build_system_sections(cwd::String; tools=PiAgentCore.Tool[], model=nothing,
                           append_system_prompt=nothing, system_prompt=nothing,
                           no_context_files::Bool=false, trusted::Bool=false,
-                          agent_dir=default_agent_dir())
+                          agent_dir=default_agent_dir(), skills=Any[])
 
 Assemble the ordered system-prompt sections for an agent session: preamble,
 tool list, rules, documentation pointer, optional addendum, discovered project
@@ -88,7 +88,7 @@ text.
 function build_system_sections(cwd::String; tools=PiAgentCore.Tool[], model=nothing,
                                append_system_prompt=nothing, system_prompt=nothing,
                                no_context_files::Bool=false, trusted::Bool=false,
-                               agent_dir=default_agent_dir())
+                               agent_dir=default_agent_dir(), skills=Any[])
     overrides = _read_system_override(cwd; trusted=trusted, agent_dir=agent_dir)
     preamble = system_prompt !== nothing ? String(system_prompt) :
                overrides.system !== nothing ? overrides.system : default_preamble()
@@ -119,6 +119,8 @@ function build_system_sections(cwd::String; tools=PiAgentCore.Tool[], model=noth
     push!(sections, "rules" => join(rules, "\n"))
 
     push!(sections, "docs" => "PiKit documentation is available in docs/: CLI options (docs/cli.md), JSON events (docs/json.md), and session format (docs/sessions.md).")
+    formatted_skills = format_skills_for_prompt(skills)
+    isempty(formatted_skills) || push!(sections, "skills" => formatted_skills)
 
     addendum_parts = String[]
     append_system_prompt !== nothing && push!(addendum_parts, String(append_system_prompt))

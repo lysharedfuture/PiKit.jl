@@ -9,6 +9,8 @@ Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 HTTP = "cd3eb016-35fb-5094-929b-558a96fad6f3"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+PiSchema = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+PiTelemetry = "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 FileWatching = "7b1f6079-737a-58dc-b8bc-7a2ca5c1b5ee"
 SHA = "ea8e919c-243c-51af-8825-aaa63cd721ce"
@@ -16,6 +18,8 @@ Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
 
 [compat]
 OpenSSL = "1"
+PiSchema = "0.2"
+PiTelemetry = "0.2"
 HTTP = "1.10"
 JSON = "1.13"
 julia = "1.13"
@@ -25,6 +29,10 @@ OpenSSL = "4d8831e6-92b7-49fb-bdf8-b643e874388c"
 
 [extensions]
 PiAIOpenSSLExt = "OpenSSL"
+
+[sources]
+PiSchema = {path = "../PiSchema"}
+PiTelemetry = {path = "../PiTelemetry"}
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"

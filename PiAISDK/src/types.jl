@@ -545,16 +545,67 @@ function Model(id, name="", api="", provider="", base_url=""; reasoning=false,
 end
 
 """
-    ToolDeclaration(name, description, parameters)
+    ConstrainedSampling(; type, strict=:prefer, variants=Dict())
+
+Provider-side constrained sampling request attached to a tool declaration.
+`type` is `:json_schema` (with `strict` `:prefer` or `:require`) or `:grammar`
+(with `openai_lark`/`openai_regex` variants).
+"""
+struct ConstrainedSampling
+    type::Symbol
+    strict::Symbol
+    variants::Dict{String,String}
+    function ConstrainedSampling(type::Symbol, strict::Symbol, variants::AbstractDict)
+        type in (:json_schema, :grammar) ||
+            throw(ArgumentError("constrained sampling type must be :json_schema or :grammar"))
+        strict in (:prefer, :require) ||
+            throw(ArgumentError("constrained sampling strict must be :prefer or :require"))
+        return new(type, strict,
+                   Dict{String,String}(String(k) => String(v) for (k, v) in variants))
+    end
+end
+
+"""
+    json_schema_sampling(strict=:prefer) -> ConstrainedSampling
+
+Ask the provider for strict JSON Schema tool arguments. `:prefer` falls back to
+an unconstrained declaration; `:require` fails the request when the provider
+cannot honor it.
+"""
+json_schema_sampling(strict::Symbol = :prefer) =
+    ConstrainedSampling(:json_schema, strict, Dict{String,String}())
+
+"""
+    grammar_sampling(; openai_lark=nothing, openai_regex=nothing) -> ConstrainedSampling
+
+Ask the provider for grammar-constrained tool input. At least one variant must
+be provided.
+"""
+function grammar_sampling(; openai_lark = nothing, openai_regex = nothing)
+    variants = Dict{String,String}()
+    openai_lark isa AbstractString && (variants["openai_lark"] = String(openai_lark))
+    openai_regex isa AbstractString && (variants["openai_regex"] = String(openai_regex))
+    isempty(variants) && throw(ArgumentError("grammar sampling needs openai_lark or openai_regex"))
+    return ConstrainedSampling(:grammar, :prefer, variants)
+end
+
+"""
+    ToolDeclaration(name, description, parameters[, constrained_sampling])
 
 Tool advertised to a model. `parameters` is a JSON Schema object describing
-the accepted arguments.
+the accepted arguments. `constrained_sampling` asks the provider for strict
+JSON Schema or grammar-constrained arguments; `nothing` behaves like omitting
+the field.
 """
 struct ToolDeclaration
     name::String
     description::String
     parameters::Dict{String,Any}
+    constrained_sampling::Union{Nothing,ConstrainedSampling}
 end
+
+ToolDeclaration(name, description, parameters) =
+    ToolDeclaration(name, description, parameters, nothing)
 
 """
     AbortToken()
@@ -676,6 +727,7 @@ Base.@kwdef struct StreamOptions
     cache_retention::Union{Nothing,String,Symbol} = nothing
     sampling_params::Dict{String,Any} = Dict{String,Any}()
     on_provider_stream_event::Union{Nothing,Function} = nothing
+    telemetry::Union{Nothing,PiTelemetry.TelemetrySpan} = nothing
 end
 
 """

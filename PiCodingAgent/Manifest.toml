@@ -2,7 +2,7 @@
 
 julia_version = "1.13.4"
 manifest_format = "2.1"
-project_hash = "708c9522243430ac1e388d8b4a63efc4b1ef125f"
+project_hash = "77786956133a3b71f10e64d0b4ba2bf21f1ac1a4"
 
 [[deps.Artifacts]]
 uuid = "56f22d72-fd6d-98f1-02f0-08ddc0907c33"
@@ -47,6 +47,12 @@ version = "0.1.12"
 [[deps.FileWatching]]
 uuid = "7b1f6079-737a-58dc-b8bc-7a2ca5c1b5ee"
 version = "1.11.0"
+
+[[deps.GitIgnore]]
+git-tree-sha1 = "55daea4f28753322302c1ccf03990cf6e9502264"
+registries = "General"
+uuid = "a0010394-fc0d-43eb-a3e0-33caa976912f"
+version = "0.1.1"
 
 [[deps.HTTP]]
 deps = ["Base64", "CodecZlib", "ConcurrentUtilities", "Dates", "ExceptionUnwrapping", "Logging", "LoggingExtras", "MbedTLS", "NetworkOptions", "OpenSSL", "PrecompileTools", "Random", "SimpleBufferStream", "Sockets", "URIs", "UUIDs"]
@@ -149,7 +155,7 @@ uuid = "69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
 version = "3.0.6"
 
 [[deps.PiAISDK]]
-deps = ["Base64", "Dates", "FileWatching", "HTTP", "JSON", "Logging", "Random", "SHA", "Sockets"]
+deps = ["Base64", "Dates", "FileWatching", "HTTP", "JSON", "Logging", "PiSchema", "PiTelemetry", "Random", "SHA", "Sockets"]
 path = "../PiAISDK"
 uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 version = "0.2.0"
@@ -165,9 +171,25 @@ uuid = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
 version = "0.2.0"
 
 [[deps.PiCodingAgent]]
-deps = ["Base64", "Dates", "HTTP", "Logging", "PiAISDK", "PiAgentCore", "Random", "UUIDs", "Unicode", "fd_jll", "ripgrep_jll"]
+deps = ["Base64", "Dates", "GitIgnore", "HTTP", "Logging", "PiAISDK", "PiAgentCore", "PiMCP", "Random", "UUIDs", "Unicode", "fd_jll", "ripgrep_jll"]
 path = "."
 uuid = "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d"
+version = "0.2.0"
+
+[[deps.PiMCP]]
+deps = ["Base64", "Dates", "HTTP", "JSON", "Logging", "Random", "SHA", "Sockets"]
+path = "../PiMCP"
+uuid = "afcc0756-ea6b-4570-b5bf-25a14c1fde3d"
+version = "0.2.0"
+
+[[deps.PiSchema]]
+path = "../PiSchema"
+uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+version = "0.2.0"
+
+[[deps.PiTelemetry]]
+path = "../PiTelemetry"
+uuid = "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07"
 version = "0.2.0"
 
 [[deps.PrecompileTools]]

@@ -37,6 +37,9 @@ TTY starts the REPL; empty prompt without a TTY exits `0`.
 | `-xt`, `--exclude-tools` | comma list | applied last; `*` wildcard |
 | `-nbt`, `--no-builtin-tools` | flag | start with an empty default set |
 | `-nt`, `--no-tools` | flag | disable every tool |
+| `--skill` | path | load a skill file or directory; repeatable |
+| `--no-skills` | flag | disable automatic skill discovery |
+| `--mcp-login` | server | OAuth sign-in for an `mcpServers` entry |
 | `-c`, `--continue` | flag | latest session in the current cwd |
 | `-r`, `--resume` | flag | choose a session (TTY) or use latest |
 | `--session` | path or id | load a specific session |
@@ -53,6 +56,42 @@ TTY starts the REPL; empty prompt without a TTY exits `0`.
 | `--list-models` | optional search | `<provider>/<id>\t<name>` per line |
 | `-v`, `--version` | flag | print version |
 | `-h`, `--help` | flag | print help |
+
+## MCP and skills
+
+`mcpServers` in user/project settings uses the shared MCP shape:
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "timeout": 30
+    },
+    "docs": {
+      "url": "https://example.com/mcp",
+      "headers": {"Authorization": "Bearer ${DOCS_TOKEN}"}
+    }
+  }
+}
+```
+
+`${VAR}` expansion and relative `cwd` resolution happen in the application. A
+server that fails to connect is disabled and logged; it does not fail the
+session. MCP tools are named `mcp__<server>__<tool>`; resources are exposed as
+`list_mcp_resources`, `list_mcp_resource_templates` and `read_mcp_resource`;
+prompts are available as `/mcp:prompt <server> <name> [args]` and are not
+registered as tools.
+
+Skills are discovered from `<cwd>/.pi/skills`, `<agentDir>/skills`,
+`<cwd>/.agents/skills`, `~/.agents/skills`, `--skill` paths, settings sources
+and enabled package `skills` directories. `SKILL.md` frontmatter supplies
+`name`, `description` and optional `disable-model-invocation`; visible skills
+are injected as `<available_skills>` and invoked with `/skill:<name> [args]`.
+`--no-skills` disables automatic discovery. Ignore rules come from
+`.gitignore`/`.git/info/exclude` (via `GitIgnore.jl`) plus `.ignore`/
+`.fdignore`; npm-specific edge cases may differ.
 
 ## Authentication
 

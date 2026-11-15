@@ -7,7 +7,7 @@ include("types.jl")
 include("loop.jl")
 include("agent.jl")
 
-export Tool, ToolResult, to_tool_declaration, AgentContext, AgentLoopConfig,
+export Tool, ToolResult, to_tool_declaration, tool_declaration_dict, AgentContext, AgentLoopConfig,
        AbstractAgentEvent, AgentStartEvent, AgentEndEvent, TurnStartEvent, TurnEndEvent,
        MessageStartEvent, MessageUpdateEvent, MessageEndEvent,
        ToolExecutionStartEvent, ToolExecutionUpdateEvent, ToolExecutionEndEvent,

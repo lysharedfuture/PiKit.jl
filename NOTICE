@@ -28,3 +28,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Ported upstream packages
+
+PiSchema, PiTelemetry and PiMCP are Julia ports of the upstream MIT-licensed
+pi packages (`pi-schema`, `pi-telemetry`, `pi-mcp`) at the commit above. The
+upstream MIT text applies to those ported portions.
+
+## Third-party dependency notices
+
+GitIgnore.jl 0.1.1 (MIT License, Copyright (c) 2026 Carroll Vance) is used by
+PiCodingAgent for `.gitignore` matching. Its licence remains with the package;
+no source is vendored in this repository.

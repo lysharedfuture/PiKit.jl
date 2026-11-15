@@ -7,11 +7,13 @@ using UUIDs
 using Base64
 using Unicode
 using HTTP
+using GitIgnore
 using ripgrep_jll
 using fd_jll
 using PiAISDK
 using PiAISDK: plain
 using PiAgentCore
+using PiMCP
 
 include("types.jl")
 include("config.jl")
@@ -28,10 +30,12 @@ include("tools/grep.jl")
 include("tools/find.jl")
 include("tools/ls.jl")
 include("tools/registry.jl")
+include("skills.jl")
 include("system_prompt.jl")
 include("session.jl")
 include("compaction.jl")
 include("runtime.jl")
+include("mcp/integration.jl")
 
 export AgentSession, create_agent_session, prompt!, continue!, abort!, settle!,
        compact!, close!, subscribe, get_state, set_model!, set_thinking_level!,
@@ -56,6 +60,6 @@ export AgentSession, create_agent_session, prompt!, continue!, abort!, settle!,
        get_powershell_config, get_shell_env, kill_process_tree,
        build_system_sections, build_system_message, estimate_tokens, estimate_context_tokens,
        should_compact, find_cut_point, compact!, session_root, session_dir_for_cwd,
-       now_iso, new_entry_id
+       now_iso, new_entry_id, attach_mcp!, close_mcp!, expand_mcp_prompt, mcp_sign_in, mcp_oauth_provider, load_skills, Skill, SkillDiagnostic, format_skills_for_prompt, expand_skill_prompt
 
 end # module PiCodingAgent

@@ -3,7 +3,10 @@
 
     manifest(name, deps=String[]) = """
     name = "$(name)"
-    uuid = "$(name == "PiAISDK" ? "9de19040-de4d-4d6c-8f46-3781ce430fcc" :
+    uuid = "$(name == "PiSchema" ? "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b" :
+             name == "PiTelemetry" ? "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07" :
+             name == "PiMCP" ? "afcc0756-ea6b-4570-b5bf-25a14c1fde3d" :
+             name == "PiAISDK" ? "9de19040-de4d-4d6c-8f46-3781ce430fcc" :
              name == "PiAgentCore" ? "d1542b5d-b113-412f-adf4-78ec6fbb7806" :
              name == "PiCodingAgent" ? "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d" :
              name == "PiDurable" ? "79c26386-9e08-408e-ae97-6364a471a2ed" :
@@ -14,11 +17,14 @@
 
     function make_tree(dir)
         for (name, deps, source) in [
+            ("PiSchema", String[], "module PiSchema\nexport s\ns() = 1\nend\n"),
+            ("PiTelemetry", String[], "module PiTelemetry\nexport t\nt() = 1\nend\n"),
+            ("PiMCP", String[], "module PiMCP\nexport m\nm() = 1\nend\n"),
             ("PiAISDK", ["Logging"], "module PiAISDK\nusing Logging\nexport f\nf() = 1\nend\n"),
             ("PiAgentCore", ["PiAISDK", "Logging"],
              "module PiAgentCore\nusing PiAISDK\nusing Logging\nexport g\ng() = PiAISDK.f()\nend\n"),
-            ("PiCodingAgent", ["PiAISDK", "PiAgentCore"],
-             "module PiCodingAgent\nusing PiAISDK\nusing PiAgentCore\nexport h\nh() = PiAgentCore.g()\nend\n"),
+            ("PiCodingAgent", ["PiAISDK", "PiAgentCore", "PiMCP"],
+             "module PiCodingAgent\nusing PiAISDK\nusing PiAgentCore\nusing PiMCP\nexport h\nh() = PiAgentCore.g()\nend\n"),
             ("PiDurable", ["PiAISDK", "PiAgentCore"],
              "module PiDurable\nusing PiAISDK\nusing PiAgentCore\nexport d\nd() = 1\nend\n"),
             ("PiKit", ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"],

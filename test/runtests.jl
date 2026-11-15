@@ -11,6 +11,7 @@ const AC = PiKit.AgentCore
 const CA = PiKit.CodingAgent
 
 include("logging.jl")
+include("telemetry_config.jl")
 include("coding/cli.jl")
 include("cli/durable.jl")
 include("coding/auth_cli.jl")

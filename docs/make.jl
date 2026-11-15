@@ -4,11 +4,14 @@ import PiAISDK
 import PiAgentCore
 import PiCodingAgent
 import PiDurable
+import PiSchema
+import PiTelemetry
+import PiMCP
 
 makedocs(
     sitename = "PiKit.jl",
     authors = "PiKit contributors",
-    modules = [PiKit, PiAISDK, PiAgentCore, PiCodingAgent, PiDurable],
+    modules = [PiKit, PiAISDK, PiAgentCore, PiCodingAgent, PiDurable, PiSchema, PiTelemetry, PiMCP],
     pages = [
         "Home" => "index.md",
         "CLI" => "cli.md",
@@ -17,6 +20,9 @@ makedocs(
         "PiAgentCore" => "agent-core.md",
         "PiCodingAgent" => "coding-agent.md",
         "PiDurable" => "durable.md",
+        "PiSchema" => "schema.md",
+        "PiMCP" => "mcp.md",
+        "PiTelemetry" => "telemetry.md",
         "JSON events" => "json.md",
         "Sessions" => "sessions.md",
         "Upstream compatibility" => "upstream-compat.md",

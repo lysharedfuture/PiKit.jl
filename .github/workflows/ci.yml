@@ -18,6 +18,10 @@ jobs:
         run: julia --startup-file=no --project=scripts scripts/check-package-boundaries.jl
       - name: Project rules
         run: julia --startup-file=no --project=scripts scripts/check-project-rules.jl
+      - name: Package dependencies
+        run: julia --startup-file=no --project=scripts scripts/check-package-dependencies.jl --no-upstream
+      - name: Dependency checker self-test
+        run: julia --startup-file=no --project=scripts scripts/check-package-dependencies.jl --self-test
 
   test:
     runs-on: ubuntu-latest

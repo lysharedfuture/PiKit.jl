@@ -232,5 +232,6 @@ function bash_tool(cwd::String; operations::BashOperations=DEFAULT_BASH_OPERATIO
             details=formatted.details, structured_content=structured, is_error=formatted.is_error)
     end
     description = "Execute a bash command in the current working directory. Returns stdout and stderr. Output is truncated to last $(DEFAULT_MAX_LINES) lines or $(DEFAULT_MAX_BYTES ÷ 1024)KB (whichever is hit first). If truncated, full output is saved to a temp file. Optionally provide a timeout in seconds."
-    return PiAgentCore.Tool("bash", description, BASH_SCHEMA, execute; label="bash")
+    return PiAgentCore.Tool("bash", description, BASH_SCHEMA, execute; label="bash",
+                            constrained_sampling=PiAISDK.json_schema_sampling())
 end

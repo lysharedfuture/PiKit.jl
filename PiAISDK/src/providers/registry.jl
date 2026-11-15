@@ -161,7 +161,8 @@ function stream(model::Model, ctx::LLMContext, opts::StreamOptions)
     if f === nothing
         return error_event_stream(model, "Unknown provider api: $(model.api)")
     end
-    return f(model, ctx, opts)
+    opts.telemetry === nothing && return f(model, ctx, opts)
+    return _stream_with_telemetry(f, model, ctx, opts, opts.telemetry)
 end
 
 stream(model::Model, ctx::LLMContext; kwargs...) = stream(model, ctx, StreamOptions(; kwargs...))

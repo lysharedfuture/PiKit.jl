@@ -98,5 +98,6 @@ function powershell_tool(cwd::String; env::Union{Nothing,Dict{String,String}}=no
             details=formatted.details, is_error=formatted.is_error)
     end
     description = "Execute a PowerShell command in the current working directory. Returns stdout and stderr. Output is truncated to last $(DEFAULT_MAX_LINES) lines or $(DEFAULT_MAX_BYTES ÷ 1024)KB (whichever is hit first)."
-    return PiAgentCore.Tool("powershell", description, POWERSHELL_SCHEMA, execute; label="powershell")
+    return PiAgentCore.Tool("powershell", description, POWERSHELL_SCHEMA, execute; label="powershell",
+                            constrained_sampling=PiAISDK.json_schema_sampling())
 end

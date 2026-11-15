@@ -17,7 +17,7 @@
 | `pi-schema` | JSON Schema 2020-12 / draft-7 校验 | `PiSchema.jl` | 一期内部子集；二期独立 |
 | `pi-env` | 远程执行环境（SSH daemon + client） | `PiEnv.jl` | 二期随 durable |
 | `pi-telemetry` | 厂商中立遥测契约 | `PiTelemetry.jl` | 二期 2D 核心包 + AI 接入；三期 exporter |
-| `pi-mcp` | 独立 MCP 客户端 | `PiMCP.jl` | 二期 weakdep |
+| `pi-mcp` | 独立 MCP 客户端 | `PiMCP.jl` | 二期 |
 | `pi-tui` | 差分渲染 TUI 库 | `PiTUI.jl` | 三期（一期为行式 REPL） |
 | `pi-codemode` | 沙箱 JS，唯一能力是调用注入工具 | 待评估（D1） | 三期 |
 | `chord` / `evals` | 通用对象运行时 / 评测框架 | 默认不移植（D5） | 评估 |
@@ -74,7 +74,7 @@
 |---|---|---|---|
 | **2B durable** | `PiDurable.jl`：持久化运行、effect 记录与 `replay(:never\|:safe)`、`deferred` 轮询、崩溃后续跑、`context_edit` 全语义、compaction `details`/`fromHook` | `kill -9` 后可续跑；durable JSONL store 可被上游 `pi-durable` 打开；重放不重复副作用 | `changes/phase2b-durable-runtime` |
 | **2C ai 广度** | `openai-responses`、`google-generative-ai`/vertex、bedrock、mistral、azure、images/classifiers、OAuth/login、long cache | 每 Provider 一套 mock 请求体快照 + 一次真实手工冒烟 | `changes/phase2c-ai-providers` |
-| **2D schema/mcp/telemetry/skills** | 完整 `PiSchema.jl`（draft-7/2020-12、`$ref`、strict tools、grammar）；`PiMCP.jl` weakdep 且完整 client（stdio/HTTP/Pipe、tools/resources/prompts、OAuth）；`PiTelemetry.jl`；skills core 从 3B 提前（`.pi`/agentDir/`.agents`/`--skill`/settings/override/package skills、GitIgnore） | schema 通过上游 fixture；MCP tools/resources/prompts/OAuth 端到端；skills 可发现、注入并 `/skill:name`；遥测默认关闭且可断言 | `changes/phase2d-schema-mcp-telemetry` |
+| **2D schema/mcp/telemetry/skills** | 完整 `PiSchema.jl`（draft-7/2020-12、`$ref`、strict tools、grammar）；`PiMCP.jl` 完整 client 且为 `PiCodingAgent` 硬依赖（stdio/HTTP/Pipe、tools/resources/prompts、OAuth）；`PiTelemetry.jl`；skills core 从 3B 提前（`.pi`/agentDir/`.agents`/`--skill`/settings/override/package skills、GitIgnore） | schema 通过上游 fixture；MCP tools/resources/prompts/OAuth 端到端；skills 可发现、注入并 `/skill:name`；遥测默认关闭且可断言 | `changes/phase2d-schema-mcp-telemetry` |
 
 依赖：2A 代码已完成，2B/2C/2D 可在注册收尾期间并行；2D 的 schema 是 strict tools 的前置（两者都在 2D 收口）。
 
@@ -164,7 +164,7 @@ ripgrep_jll（grep）；fd_jll（find）
   └── 2A（已完成）──> PiAISDK / PiAgentCore / PiCodingAgent + PiKit（CLI/聚合）
         ├── 2B PiDurable
         ├── 2C ai 广度 ──> 2D PiSchema（strict tools 前置）
-        └── 2D PiMCP（weakdep）/ PiTelemetry
+        └── 2D PiMCP（硬依赖）/ PiTelemetry
 三期：3A PiTUI / 3B 扩展 / 3C PiEnv / 3D codemode / 3E 补齐
 ```
 

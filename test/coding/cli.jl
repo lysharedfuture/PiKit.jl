@@ -26,4 +26,9 @@
     @test PiKit.resolve_tool_names(PiKit.parse_cli(["--no-tools"])) == String[]
     @test PiKit.resolve_tool_names(PiKit.parse_cli(["--exclude-tools", "*"])) == String[]
     @test occursin("faux/faux-1", PiKit.list_models_text("faux"))
+    opts_skills = PiKit.parse_cli(["--skill", "a", "--skill", "b", "--no-skills"])
+    @test opts_skills.skills == ["a", "b"]
+    @test opts_skills.no_skills
+    opts_login = PiKit.parse_cli(["--mcp-login", "docs"])
+    @test opts_login.mcp_login == "docs"
 end

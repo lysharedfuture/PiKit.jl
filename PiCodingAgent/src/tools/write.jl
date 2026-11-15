@@ -35,5 +35,6 @@ function write_tool(cwd::String)
     end
     description = "Write content to a file. Creates the file if it doesn't exist, overwrites if it does. Automatically creates parent directories."
     return PiAgentCore.Tool("write", description, WRITE_SCHEMA, execute;
+                            constrained_sampling=PiAISDK.json_schema_sampling(),
                           label="write", execution_mode=:sequential)
 end

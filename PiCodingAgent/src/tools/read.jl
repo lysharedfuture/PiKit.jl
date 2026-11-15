@@ -143,7 +143,8 @@ function read_tool(cwd::String; supports_images::Bool=true,
         return PiAgentCore.ToolResult(AbstractContent[TextContent(output_text)]; details=details)
     end
     description = "Read the contents of a file. Supports text files and images (jpg, png, gif, webp, bmp). Images are sent as attachments. For text files, output is truncated to $(DEFAULT_MAX_LINES) lines or $(DEFAULT_MAX_BYTES ÷ 1024)KB (whichever is hit first). Use offset/limit for large files. When you need the full file, continue with offset until complete."
-    return PiAgentCore.Tool("read", description, READ_SCHEMA, execute; label="read")
+    return PiAgentCore.Tool("read", description, READ_SCHEMA, execute; label="read",
+                            constrained_sampling=PiAISDK.json_schema_sampling())
 end
 
 function _trunc_json(t::TruncationResult)

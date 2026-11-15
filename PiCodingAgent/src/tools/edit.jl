@@ -193,5 +193,6 @@ function edit_tool(cwd::String)
     end
     description = "Edit a file by replacing exact text blocks. Each edits[].oldText must match the original file exactly and uniquely; multiple disjoint edits can be applied in one call."
     return PiAgentCore.Tool("edit", description, EDIT_SCHEMA, execute;
+                            constrained_sampling=PiAISDK.json_schema_sampling(),
                           label="edit", prepare_arguments=prepare_edit_args, execution_mode=:sequential)
 end

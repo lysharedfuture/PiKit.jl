@@ -50,16 +50,31 @@ function _responses_input(messages)
     return input, instructions
 end
 
-function _responses_tools(tools)
+function _responses_tools(tools, model)
     out = Any[]
     for t in tools
-        push!(out, Dict{String,Any}(
+        grammar = grammar_tool(t, model)
+        if grammar !== nothing
+            push!(out, Dict{String,Any}(
+                "type" => "custom",
+                "name" => _tool_name(t),
+                "description" => String(t isa ToolDeclaration ? t.description : get(t, "description", "")),
+                "format" => Dict{String,Any}(
+                    "type" => "grammar",
+                    "grammar" => Dict{String,Any}("syntax" => grammar.syntax,
+                                                 "definition" => grammar.definition))))
+            continue
+        end
+        params, strict = strict_tool_parameters(t, model)
+        tool = Dict{String,Any}(
             "type" => "function",
-            "name" => t["name"],
-            "description" => get(t, "description", ""),
-            "parameters" => get(t, "parameters", Dict{String,Any}("type" => "object")),
-            "strict" => Bool(_compat_lookup(t, "strict", false)),
-        ))
+            "name" => _tool_name(t),
+            "description" => String(t isa ToolDeclaration ? t.description : get(t, "description", "")),
+            "parameters" => params,
+        )
+        _compat(model, "supportsStrictMode", true) !== false &&
+            (tool["strict"] = strict === nothing ? false : strict)
+        push!(out, tool)
     end
     return out
 end
@@ -77,7 +92,7 @@ function build_responses_body(model::Model, ctx::LLMContext, opts::StreamOptions
     isempty(instructions) || (body["instructions"] = join(instructions, "\n\n"))
     tools = current_tools(ctx.messages)
     if !isempty(tools) || _message_has_tool_history(ctx.messages)
-        body["tools"] = _responses_tools(tools)
+        body["tools"] = _responses_tools(tools, model)
         isempty(tools) || (body["tool_choice"] = "auto")
     end
     max_tokens = something(opts.max_tokens, model.max_tokens)

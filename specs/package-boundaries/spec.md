@@ -8,7 +8,7 @@
 
 ### Requirement: Package graph and dependency direction
 
-仓库 MUST 提供 `PiAISDK`、`PiAgentCore`、`PiCodingAgent`、`PiKit` 四个包，依赖方向 MUST 为 `PiAISDK ← PiAgentCore ← PiCodingAgent ← PiKit`。2A 时点：`PiAISDK` MUST 只依赖 `HTTP`、`JSON` 与标准库；`PiAgentCore` MUST 只依赖 `PiAISDK` 与 `Logging`；`PiCodingAgent` MUST 只依赖 `PiAISDK`、`PiAgentCore`、`HTTP`、`ripgrep_jll` 与标准库（`fd_jll` 注册后加入）；`PiKit` MUST 依赖三者与 `Logging`/`Dates`/`Base64`。后续阶段允许的向下依赖（2D 的 `PiSchema`/`PiTelemetry`、`PiCodingAgent` 对 `PiMCP` 的弱依赖、2B 的 `PiDurable`）MUST 在对应变更中显式声明；本要求禁止的是反向依赖、跨层依赖与对 `PiKit` 的依赖，而不是冻结依赖集合。任何违规 MUST 使边界检查失败。
+仓库 MUST 提供 `PiAISDK`、`PiAgentCore`、`PiCodingAgent`、`PiKit` 四个包，依赖方向 MUST 为 `PiAISDK ← PiAgentCore ← PiCodingAgent ← PiKit`。2A 时点：`PiAISDK` MUST 只依赖 `HTTP`、`JSON` 与标准库；`PiAgentCore` MUST 只依赖 `PiAISDK` 与 `Logging`；`PiCodingAgent` MUST 只依赖 `PiAISDK`、`PiAgentCore`、`HTTP`、`ripgrep_jll` 与标准库（`fd_jll` 注册后加入）；`PiKit` MUST 依赖三者与 `Logging`/`Dates`/`Base64`。后续阶段允许的向下依赖（2D 的 `PiSchema`/`PiTelemetry`/`PiMCP`、`PiCodingAgent` 对 `PiMCP` 的硬依赖、2B 的 `PiDurable`）MUST 在对应变更中显式声明；本要求禁止的是反向依赖、跨层依赖与对 `PiKit` 的依赖，而不是冻结依赖集合。任何违规 MUST 使边界检查失败。
 
 #### Scenario: Reverse dependency is rejected
 
@@ -19,6 +19,30 @@
 
 - **WHEN** 在仅含该包与其依赖的临时环境中执行 `Pkg.instantiate()`
 - **THEN** 解析成功，且不会拉入 `PiKit` 或更高层包
+
+### Requirement: Upstream-aligned dependency graph
+
+仓库 MUST 在 `specs/package-boundaries/dependencies.toml` 维护唯一的包依赖图，声明包集合与 UUID、内部 `deps`/`weakdeps`、`order`、上游映射/版本、`planned` 条目与 `[[deviations]]`。内部依赖边 MUST 与上游 `packages/*/package.json` 的同向映射一致；任何增加、省略或强弱变化 MUST 登记 `kind`、`reason` 与存在的 `change`；`added` 偏差 MUST 提供 `revisit`。依赖方向 MUST 遵循 `order`，任何包 MUST NOT 依赖 `PiKit`，`PiSchema`/`PiTelemetry` MUST 零依赖，`PiMCP` MUST NOT 依赖 `PiAISDK` 及以上。`planned` 包/边落地后 MUST 提升为 `packages`/manifest；`--strict` 下仍有 planned 即失败。`scripts/check-package-dependencies.jl` MUST 校验以上内容并在 CI 阻断违规。
+
+#### Scenario: Unregistered upstream edge fails
+
+- **WHEN** 某包新增内部依赖而上游没有对应边，且未登记 `added` deviation
+- **THEN** 依赖检查以非零退出码报告该边
+
+#### Scenario: Registered deviation is visible
+
+- **WHEN** `PiDurable -> PiAgentCore` 保留为 `added` 偏差并带 `revisit`
+- **THEN** 检查通过，成功输出统计该偏差数量
+
+#### Scenario: Planned work is promoted
+
+- **WHEN** `PiSchema` 目录与 `PiAISDK -> PiSchema` 依赖落地后仍保留在 `planned`
+- **THEN** 检查失败，提示提升为 `packages`/manifest
+
+#### Scenario: Upstream version drift fails
+
+- **WHEN** `.upstream` 的 `package.json` 版本与 `upstream_version` 不一致
+- **THEN** `--upstream` 检查失败
 
 ### Requirement: Public API continuity
 

@@ -1,0 +1,121 @@
+# Declaration of the PiKit package graph and its upstream mapping.
+#
+# `scripts/check-package-dependencies.jl` enforces this file:
+#   * `packages` must equal the package set discovered in the repository;
+#   * internal `deps`/`weakdeps` must equal each `Project.toml`;
+#   * `order` is a valid topological order and the registration order;
+#   * every internal edge that differs from the mapped upstream package edge
+#     must appear in `deviations` with a reason and a change id;
+#   * `planned` entries describe packages and edges that do not exist yet and
+#     must be promoted or removed once they land (`--strict` rejects any left).
+#
+# Upstream edges are only compared for upstream packages that are ported (in
+# `packages` or `planned`). Unported packages (chord, codemode, env, tui) are
+# out of scope. External dependencies are not mirrored; their compat entries are
+# checked by scripts/check-project-rules.jl.
+
+upstream_baseline = "06aa6563e4d51d6df5de6c9664c3a868f3f5bb2a"
+
+order = [
+    "PiSchema",
+    "PiTelemetry",
+    "PiAISDK",
+    "PiAgentCore",
+    "PiDurable",
+    "PiMCP",
+    "PiCodingAgent",
+    "PiKit",
+]
+
+[packages.PiSchema]
+uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+upstream = "schema"
+upstream_version = "1.5.0"
+zero_deps = true
+deps = []
+weakdeps = []
+
+[packages.PiTelemetry]
+uuid = "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07"
+upstream = "telemetry"
+upstream_version = "1.5.0"
+zero_deps = true
+deps = []
+weakdeps = []
+
+[packages.PiAISDK]
+uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
+upstream = "ai"
+upstream_version = "1.5.0"
+deps = ["PiSchema", "PiTelemetry"]
+weakdeps = []
+
+[packages.PiAgentCore]
+uuid = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
+upstream = "agent"
+upstream_name = "pi-agent-core"
+upstream_version = "1.5.0"
+deps = ["PiAISDK"]
+weakdeps = []
+
+[packages.PiMCP]
+uuid = "afcc0756-ea6b-4570-b5bf-25a14c1fde3d"
+upstream = "mcp"
+upstream_version = "1.5.0"
+deps = []
+weakdeps = []
+
+[packages.PiCodingAgent]
+uuid = "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d"
+upstream = "coding-agent"
+upstream_version = "1.5.0"
+deps = ["PiAISDK", "PiAgentCore", "PiMCP"]
+weakdeps = []
+
+[packages.PiDurable]
+uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
+upstream = "durable"
+upstream_version = "1.5.0"
+deps = ["PiAISDK", "PiAgentCore"]
+weakdeps = []
+
+# CLI/aggregator; the upstream application (apps/p2) is not a package to mirror.
+[packages.PiKit]
+uuid = "31a94650-92d9-47a7-b751-fcb2edf0c25a"
+upstream = ""
+deps = ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiTelemetry"]
+weakdeps = []
+
+# Upstream `pi-agent-core` imports pi-schema only for TypeScript types; Julia has
+# no type-level schema, so no runtime dependency is added.
+[[deviations]]
+edge = "PiAgentCore -> PiSchema"
+kind = "omitted"
+reason = "upstream pi-agent-core uses pi-schema for types only (import type); no Julia runtime equivalent"
+change = "phase2d-schema-mcp-telemetry"
+
+# 2B reuses the executable tool contract instead of duplicating it. Upstream
+# pi-durable defines its own ToolRegistration over pi-ai and does not depend on
+# pi-agent-core. Revisit when the full durable surface (chord/codemode) is ported.
+[[deviations]]
+edge = "PiDurable -> PiAgentCore"
+kind = "added"
+reason = "2B reuses PiAgentCore.Tool/ToolResult; upstream durables own ToolRegistration requires unported chord/codemode"
+change = "phase2b-durable-runtime"
+revisit = "3B full durable port"
+
+# PiDurable validates arguments through PiAISDK (which delegates to PiSchema in 2D).
+[[deviations]]
+edge = "PiDurable -> PiSchema"
+kind = "omitted"
+reason = "validation goes through PiAISDK.validate_arguments; no direct PiSchema use yet"
+change = "phase2b-durable-runtime"
+revisit = "3B full durable port"
+
+# Upstream pi-durable depends on pi-telemetry; durable telemetry is deferred.
+[[deviations]]
+edge = "PiDurable -> PiTelemetry"
+kind = "omitted"
+reason = "durable telemetry instrumentation is deferred beyond 2D"
+change = "phase2d-schema-mcp-telemetry"
+revisit = "3B full durable port"

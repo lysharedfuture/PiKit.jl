@@ -1,6 +1,6 @@
 # RULES — PiKit 开发纪律
 
-> 本文件约束 PiKit 的开发纪律。各一级章节相互独立；目前包括任务分级与 spec-superflow、GitHub 提交与发布、发布 tag（根包与子包）、注册前置检查、本地注册表、文档、日志，后续新增纪律追加同级章节。
+> 本文件约束 PiKit 的开发纪律。各一级章节相互独立；目前包括任务分级与 spec-superflow、GitHub 提交与发布、发布 tag（根包与子包）、包依赖与上游一致、注册前置检查、本地注册表、文档、日志，后续新增纪律追加同级章节。
 
 ## 任务分级与 spec-superflow
 
@@ -94,6 +94,18 @@
 - 修改 notes 后重新触发同一版本，注册 PR 会更新。
 - TagBot 会把同一段 notes 写入 GitHub Release。
 
+## 包依赖与上游一致
+
+- 仓库 MUST 在 `specs/package-boundaries/dependencies.toml` 维护唯一的包依赖图：包集合、UUID、内部 `deps`/`weakdeps`、`order`（拓扑序与注册顺序）、上游映射与版本基线。
+- 每个包的内部依赖 MUST 与该图一致；`Project.toml` 的 `[deps]`/`[weakdeps]`、`[compat]`、`[sources]`、`[extensions]` MUST 同步。内部依赖缺 `[compat]`、weakdep 缺 extension、`[sources]` 指向非依赖或不存在的路径，均视为违规。
+- 依赖方向 MUST 只从 `order` 中较后的包指向较前的包；任何包 MUST NOT 依赖 `PiKit`；`PiSchema`、`PiTelemetry` MUST 零依赖；`PiMCP` MUST NOT 依赖 `PiAISDK` 及以上。禁止循环依赖与跨层边。
+- 内部依赖边 MUST 与上游 `packages/*/package.json` 的同向映射一致。任何增加、省略或强弱变化 MUST 在图中 `[[deviations]]` 登记 `kind`（`added`/`omitted`/`weak`）、`reason` 与 `change`；`change` MUST 指向存在的 change。只比较已移植或 `planned` 的上游包；未移植包（`chord`/`codemode`/`env`/`tui`）不参与。
+- 登记为 `added` 的偏差 MUST 在 `revisit` 写明清偿时点；时点到达后 MUST 改为上游结构并删除偏差，MUST NOT 让偏差成为永久豁免。
+- 暂未落地的包或边 MUST 写入 `planned`/`[[planned_edges]]` 并带 `change`；落地时 MUST 在同一 PR 提升为 `packages`/manifest。`--strict` 下仍有 planned 即失败，`change` 收口前 MUST 清零。
+- 第三方依赖 MUST NOT 为对齐上游而镜像；其 `[compat]` 仍由 `scripts/check-project-rules.jl` 检查。
+- 新增包、增删依赖、调整 `[weakdeps]`、变更上游基线或升级 `.upstream` 后 MUST 在同一 PR 更新依赖图；提交前 MUST 运行 `scripts/check-package-dependencies.jl --no-upstream` 与其 `--self-test`，CI 失败不得合并。
+- `.upstream` 可用时 MUST 运行 `scripts/check-package-dependencies.jl --upstream .upstream`；`upstream_version` 与上游 `package.json` 不一致即失败。release 前与上游升级后 MUST 运行一次。
+
 ## 注册前置检查
 
 - 包名 MUST 至少 5 个 ASCII 字符，MUST NOT 以 `jl` 结尾、以 `Ju` 开头或包含 `julia`。
@@ -102,13 +114,13 @@
 - 名称相似度 MUST 在提交注册前用 AutoMerge 官方 `meets_distance_check` 对当时 General 全量包名验证。
 - 判定相似时 MUST 先评估改名；若因与上游包名对齐而保留（例如 `PiMCP` 与已注册 `PiMPC` 距离 1），MUST 在 General PR 中写明理由、请求 maintainer 施加 `Override AutoMerge: name similarity is okay` 或人工合并，并在 ROADMAP/变更文档记录该决定。
 - `Override AutoMerge: name similarity is okay` MUST NOT 用于掩盖名称长度、`LICENSE`、文档或 compat 问题；这些门禁仍须独立满足。
-- 注册顺序 MUST 为 `PiAISDK → PiAgentCore → PiDurable → PiCodingAgent → PiKit`；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
+- 注册顺序 MUST 与 `specs/package-boundaries/dependencies.toml` 的 `order` 一致；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
 - 版本策略：破坏性变更升 minor（`0.x` 内即为 minor），否则 patch；版本一致性见下方“包版本一致性”。已注册版本 MUST NOT 重复使用。
-- 提交注册前 MUST 运行 `scripts/check-project-rules.jl`，失败不得触发 Registrator。
+- 提交注册前 MUST 运行 `scripts/check-project-rules.jl` 与 `scripts/check-package-dependencies.jl --no-upstream`，任一失败不得触发 Registrator。
 
 ## 包版本一致性
 
-- 本仓库所有发布或待发布的 Julia 包 MUST 使用同一个 `version`，并与根包 `PiKit` 一致。当前集合为 `PiKit`、`PiAISDK`、`PiAgentCore`、`PiCodingAgent`、`PiDurable`；未来新增包 MUST 加入同一集合。
+- 本仓库所有发布或待发布的 Julia 包 MUST 使用同一个 `version`，并与根包 `PiKit` 一致。包集合以 `specs/package-boundaries/dependencies.toml` 的 `packages` 与 `planned` 为准（当前实际为 `PiKit`、`PiAISDK`、`PiAgentCore`、`PiCodingAgent`、`PiDurable`）；未来新增包 MUST 加入同一集合。
 - 根 `Project.toml` 的 `[compat]` 对每个子包 MUST 写同一 `major.minor` 范围（例如 `0.2`）；子包对同级依赖的 `[compat]` MUST 使用同一范围。
 - 版本 bump MUST 一次性作用于集合内所有包：breaking 变更全部升 minor，其余全部升 patch（`0.x` 内 minor 即 breaking）；MUST NOT 单独 bump 一个包。
 - 新包首次加入 MUST 使用当前 stack 版本，MUST NOT 从 `0.1.0` 另起，除非用户在 ROADMAP 或 change 中明确批准例外。

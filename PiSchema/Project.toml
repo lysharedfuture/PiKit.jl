@@ -1,0 +1,15 @@
+name = "PiSchema"
+uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
+authors = ["PiKit contributors"]
+version = "0.2.0"
+
+[compat]
+JSON = "1.13"
+julia = "1.13"
+
+[extras]
+JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
+
+[targets]
+test = ["Test", "JSON"]

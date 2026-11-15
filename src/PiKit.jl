@@ -21,6 +21,7 @@ using PiAISDK: all_models, find_model, json_parse, json_write, load_faux_respons
             register_faux_provider!
 import PiAISDK
 import PiAgentCore
+import PiTelemetry
 
 # v0.1 module paths. The bindings are the packages themselves, so type identity
 # is shared with `using PiAISDK` / `using PiAgentCore` / `using PiCodingAgent`.
@@ -28,6 +29,7 @@ const AI = PiAISDK
 const AgentCore = PiAgentCore
 const CodingAgent = PiCodingAgent
 
+include("telemetry.jl")
 include("cli/options.jl")
 include("cli/modes/print.jl")
 include("cli/modes/json.jl")
@@ -36,7 +38,7 @@ include("cli/modes/repl.jl")
 include("cli/auth.jl")
 include("cli/main.jl")
 
-export main, parse_cli, CLIOptions, CLIError, HELP_TEXT, list_models_text,
+export main, telemetry_context, parse_cli, CLIOptions, CLIError, HELP_TEXT, list_models_text,
        resolve_tool_names, initial_prompt, run_print_mode, run_json_mode,
        run_rpc_mode, run_repl_mode, json_mode_event, session_json_event, build_runtime
 

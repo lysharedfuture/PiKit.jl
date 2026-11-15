@@ -33,6 +33,8 @@
         @test events[end].message.usage.input == 3
         @test events[end].message.usage.total_tokens == 5
         @test events[end].message.usage.cost.total > 0
+        @test events[end].message.response_id == "r1"
+        @test events[end].message.response_model === nothing
 
         @test length(mock.requests) == 1
         body = AI.json_parse(mock.requests[1].payload)
@@ -49,5 +51,29 @@
         @test occursin("sk-test", auth)
     finally
         stop_mock_server!(mock)
+    end
+
+    routed_sse = """
+    data: {"id":"r1","model":"routed-model","choices":[{"delta":{"content":"Hi"}}]}
+
+    data: {"id":"r2","model":"routed-model","choices":[{"delta":{"content":"!"},"finish_reason":"stop"}]}
+
+    data: [DONE]
+
+    """
+    routed = start_mock_server(body=routed_sse,
+                               headers=Pair{String,String}["content-type" => "text/event-stream"])
+    try
+        model = AI.Model("gpt-test", "GPT Test", "openai-completions", "openai",
+                         "http://127.0.0.1:$(routed.port)"; context_window=128_000,
+                         max_tokens=1024)
+        ctx = AI.LLMContext(AI.AbstractMessage[AI.UserMessage("hello")])
+        events = collect(AI.stream(model, ctx,
+            AI.StreamOptions(api_key="sk-test", max_retries=0)))
+        final = events[end].message
+        @test final.response_id == "r1"
+        @test final.response_model == "routed-model"
+    finally
+        stop_mock_server!(routed)
     end
 end

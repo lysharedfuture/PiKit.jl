@@ -89,13 +89,17 @@ an upstream-produced store with `JsonlStorage` (task 1.3) and opening a PiKit
 store with upstream `pi-durable` (task 8.1) remain manual gates and were not
 executed in this environment.
 
-## Planned 2D: MCP and skills
+## 2D: Schema, MCP, telemetry and skills
 
 | Area | Upstream target | PiKit plan | Status |
 |---|---|---|---|
-| MCP client | `pi-mcp 1.5.0`: JSON-RPC, stdio/Streamable HTTP/Pipe, tools, resources, client OAuth, no prompts | `PiMCP` from scratch; add prompts `list/get`; no `ModelContextProtocol.jl` | planned |
-| Skills | Agent Skills `SKILL.md` discovery/validation, ignore, prompt injection, `/skill:name` | `PiCodingAgent` core; `.pi`/agentDir/`.agents`/`--skill`/settings/override/package sources | planned |
-| Ignore semantics | npm `ignore 7.0.8`: `.gitignore`/`.ignore`/`.fdignore` | `GitIgnore.jl 0.1.x` for `.gitignore`/`.git/info/exclude`; adapter for `.ignore`/`.fdignore` | planned |
+| MCP client | `pi-mcp 1.5.0`: JSON-RPC, stdio/Streamable HTTP/Pipe, tools, resources, client OAuth, no prompts | `PiMCP` from scratch; adds prompts `list/get`; does not depend on `ModelContextProtocol.jl` | ported |
+| Skills | Agent Skills `SKILL.md` discovery/validation, ignore, prompt injection, `/skill:name` | `PiCodingAgent` core; `.pi`/agentDir/`.agents`/`--skill`/settings/override/package sources | ported |
+| Ignore semantics | npm `ignore 7.0.8`: `.gitignore`/`.ignore`/`.fdignore` | `GitIgnore.jl 0.1.x` for `.gitignore`/`.git/info/exclude`; in-memory adapter for `.ignore`/`.fdignore` | ported, known difference: npm-specific edge cases |
+
+Hard dependencies match upstream package boundaries: `PiAISDK → PiSchema,
+PiTelemetry`, `PiAgentCore → PiAISDK`, `PiDurable → PiAISDK, PiAgentCore`,
+`PiMCP → JSON/HTTP/stdlib only`, `PiCodingAgent → PiAISDK, PiAgentCore, PiMCP`.
 
 Third-party decision: `ModelContextProtocol.jl 0.7.0` is a **server**
 implementation (no client API) with a different dependency stack (JSON3,

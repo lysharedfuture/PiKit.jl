@@ -4,13 +4,18 @@
 
     function make_tree(dir)
         deps_by_name = Dict(
-            "PiKit" => ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"],
-            "PiAISDK" => String[],
+            "PiKit" => ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable",
+                        "PiSchema", "PiTelemetry", "PiMCP"],
+            "PiSchema" => String[],
+            "PiTelemetry" => String[],
+            "PiMCP" => String[],
+            "PiAISDK" => ["PiSchema", "PiTelemetry"],
             "PiAgentCore" => ["PiAISDK"],
-            "PiCodingAgent" => ["PiAISDK", "PiAgentCore"],
+            "PiCodingAgent" => ["PiAISDK", "PiAgentCore", "PiMCP"],
             "PiDurable" => ["PiAISDK", "PiAgentCore"],
         )
-        for name in ("PiKit", "PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable")
+        for name in ("PiKit", "PiSchema", "PiTelemetry", "PiMCP", "PiAISDK",
+                     "PiAgentCore", "PiCodingAgent", "PiDurable")
             pkg = name == "PiKit" ? dir : joinpath(dir, name)
             mkpath(pkg)
             deps = get(deps_by_name, name, String[])
@@ -39,13 +44,15 @@
         end
         mkpath(joinpath(dir, "docs", "src"))
         write(joinpath(dir, "docs", "make.jl"), """
-        modules = [PiKit, PiAISDK, PiAgentCore, PiCodingAgent, PiDurable]
-        pages = ["sdk.md", "agent-core.md", "coding-agent.md", "durable.md", "pikit.md"]
+        modules = [PiKit, PiSchema, PiTelemetry, PiMCP, PiAISDK, PiAgentCore, PiCodingAgent, PiDurable]
+        pages = ["sdk.md", "agent-core.md", "coding-agent.md", "durable.md", "pikit.md",
+                 "schema.md", "telemetry.md", "mcp.md"]
         checkdocs = :exports
         """)
         for (page, name) in [("sdk.md", "PiAISDK"), ("agent-core.md", "PiAgentCore"),
                              ("coding-agent.md", "PiCodingAgent"), ("durable.md", "PiDurable"),
-                             ("pikit.md", "PiKit")]
+                             ("pikit.md", "PiKit"), ("schema.md", "PiSchema"),
+                             ("telemetry.md", "PiTelemetry"), ("mcp.md", "PiMCP")]
             write(joinpath(dir, "docs", "src", page),
                   "# $(name)\n\n```@autodocs\nModules = [$(name)]\n```\n")
         end
@@ -65,6 +72,15 @@
           - uses: JuliaRegistries/TagBot@v1
             with:
               subdir: PiDurable
+          - uses: JuliaRegistries/TagBot@v1
+            with:
+              subdir: PiSchema
+          - uses: JuliaRegistries/TagBot@v1
+            with:
+              subdir: PiTelemetry
+          - uses: JuliaRegistries/TagBot@v1
+            with:
+              subdir: PiMCP
         """)
     end
 

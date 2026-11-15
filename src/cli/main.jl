@@ -120,7 +120,8 @@ function build_runtime(opts::CLIOptions)
         system_prompt=opts.system_prompt,
         append_system_prompt=isempty(opts.append_system_prompt) ? nothing : join(opts.append_system_prompt, "\n\n"),
         no_context_files=opts.no_context_files, trusted=trusted,
-        agent_dir=default_agent_dir(), api_key=opts.api_key)
+        agent_dir=default_agent_dir(), api_key=opts.api_key,
+        skill_paths=opts.skills, no_skills=opts.no_skills)
     if opts.durable_store !== nothing
         durable = PiDurable.open_harness(opts.durable_store; fsync=opts.durable_fsync,
                                           read_only=opts.durable_read_only)
@@ -160,6 +161,24 @@ function cli_main(args)
     elseif opts.list_models !== nothing
         print(list_models_text(opts.list_models))
         return 0
+    elseif opts.mcp_login !== nothing
+        settings = load_settings(pwd(); trusted=opts.approve === true)
+        try
+            PiCodingAgent.mcp_sign_in(settings, opts.mcp_login;
+                agent_dir=default_agent_dir(),
+                open_browser=url -> begin
+                    try
+                        run(`xdg-open $(url)`; wait=false)
+                    catch err
+                        @debug "unable to open browser" _group=LOG_TAG exception=(err, catch_backtrace())
+                    end
+                end)
+            println("Stored MCP credential for ", opts.mcp_login)
+            return 0
+        catch err
+            println(stderr, "MCP sign-in failed: ", sprint(showerror, err))
+            return 1
+        end
     end
     session = nothing
     try

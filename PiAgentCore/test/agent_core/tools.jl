@@ -28,6 +28,7 @@ end
     @test [e.tool_name for e in ends] == ["fast", "slow"]
     turns = [ev for ev in events if ev isa AC.TurnEndEvent]
     @test [r.tool_name for r in turns[1].tool_results] == ["slow", "fast"]
+    @test any(m -> m isa AI.ToolResultMessage, ctx.messages)
     @test produced[end] isa AI.AssistantMessage
 
     # length stop: tools are reported as failed and never executed

@@ -2,7 +2,7 @@ const LOG_TAG = "agent_core_types"
 
 """
     Tool(name, description, parameters, execute; label="", prepare_arguments=nothing,
-         execution_mode=:parallel)
+         execution_mode=:parallel, constrained_sampling=nothing)
 
 Describe a callable tool exposed to the model.
 
@@ -23,6 +23,7 @@ tool forces the whole batch of tool calls to run sequentially.
 - `execution_mode::Symbol`: `:parallel` (default) or `:sequential`.
 - `replay::Symbol`: durable replay policy, `:never` (default) or `:safe`.
 - `output_schema::Union{Nothing,Dict{String,Any}}`: optional JSON Schema for structured output.
+- `constrained_sampling`: optional `PiAISDK.ConstrainedSampling` provider hint.
 """
 mutable struct Tool
     name::String
@@ -34,15 +35,18 @@ mutable struct Tool
     execution_mode::Symbol
     replay::Symbol
     output_schema::Union{Nothing,Dict{String,Any}}
+    constrained_sampling::Union{Nothing,PiAISDK.ConstrainedSampling}
 end
 function Tool(name, description, parameters, execute; label="", prepare_arguments=nothing,
-              execution_mode=:parallel, replay::Symbol=:never, output_schema=nothing)
+              execution_mode=:parallel, replay::Symbol=:never, output_schema=nothing,
+              constrained_sampling=nothing)
     replay in (:never, :safe) || throw(ArgumentError("Tool replay must be :never or :safe"))
     schema = output_schema === nothing ? nothing :
              Dict{String,Any}(String(k) => v for (k, v) in output_schema)
     return Tool(String(name), String(description),
                 Dict{String,Any}(String(k) => v for (k, v) in parameters),
-                String(label), prepare_arguments, execute, execution_mode, replay, schema)
+                String(label), prepare_arguments, execute, execution_mode, replay, schema,
+                constrained_sampling)
 end
 
 """
@@ -50,7 +54,20 @@ end
 
 Convert a [`Tool`](@ref) to the provider-facing tool declaration.
 """
-to_tool_declaration(t::Tool) = PiAISDK.ToolDeclaration(t.name, t.description, t.parameters)
+to_tool_declaration(t::Tool) = PiAISDK.ToolDeclaration(t.name, t.description, t.parameters, t.constrained_sampling)
+
+"""
+    tool_declaration_dict(tool) -> Dict{String,Any}
+
+Message-facing declaration for `tool`, including `constrained_sampling` when set.
+"""
+function tool_declaration_dict(t::Tool)
+    d = Dict{String,Any}("name" => t.name, "description" => t.description,
+                         "parameters" => t.parameters)
+    t.constrained_sampling === nothing ||
+        (d["constrained_sampling"] = PiAISDK.constrained_sampling_json(t.constrained_sampling))
+    return d
+end
 
 """
     ToolResult(content; details=nothing, structured_content=nothing, is_error=false,

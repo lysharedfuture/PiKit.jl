@@ -7,7 +7,7 @@
 using TOML
 
 const DEFAULT_ROOT = normpath(joinpath(@__DIR__, ".."))
-const SUBPACKAGES = ["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable"]
+const SUBPACKAGES = ["PiSchema", "PiTelemetry", "PiAISDK", "PiAgentCore", "PiCodingAgent", "PiDurable", "PiMCP"]
 const ROOT_PACKAGE = "PiKit"
 const PACKAGES = vcat([ROOT_PACKAGE], SUBPACKAGES)
 const DOC_PAGES = Dict(
@@ -15,6 +15,9 @@ const DOC_PAGES = Dict(
     "PiAgentCore" => "agent-core.md",
     "PiCodingAgent" => "coding-agent.md",
     "PiDurable" => "durable.md",
+    "PiSchema" => "schema.md",
+    "PiTelemetry" => "telemetry.md",
+    "PiMCP" => "mcp.md",
     "PiKit" => "pikit.md",
 )
 const RESERVED_NAME_START = "Ju"

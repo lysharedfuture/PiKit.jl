@@ -48,6 +48,10 @@ mutable struct AgentSession
     api_key::Union{Nothing,String}
     durable::Any
     durable_read_only::Bool
+    mcp_clients::Vector{Any}
+    mcp_prompts::Dict{String,Any}
+    skills::Vector{Any}
+    skill_diagnostics::Vector{Any}
 end
 
 """
@@ -97,11 +101,11 @@ function _system_message_for(s::AgentSession; system_prompt=nothing, append_syst
                              no_context_files=false, trusted=false)
     sections = build_system_sections(s.cwd; tools=s.tools, model=s.model,
         system_prompt=system_prompt, append_system_prompt=append_system_prompt,
-        no_context_files=no_context_files, trusted=trusted, agent_dir=s.agent_dir)
+        no_context_files=no_context_files, trusted=trusted, agent_dir=s.agent_dir,
+        skills=s.skills)
     cleaned = Pair{String,Union{String,Nothing}}[p for p in sections if p.first != "preamble"]
     sys = PiAISDK.SystemMessage(""; sections=cleaned)
-    sys.tools_added = [Dict{String,Any}("name" => t.name, "description" => t.description,
-                                        "parameters" => t.parameters) for t in s.tools]
+    sys.tools_added = [PiAgentCore.tool_declaration_dict(t) for t in s.tools]
     return sys
 end
 
@@ -163,7 +167,8 @@ function create_agent_session(; cwd::String=pwd(), model::PiAISDK.Model, session
                               system_prompt=nothing, append_system_prompt=nothing,
                               no_context_files::Bool=false, trusted::Bool=false,
                               agent_dir::String=default_agent_dir(),
-                              api_key::Union{Nothing,String}=nothing)
+                              api_key::Union{Nothing,String}=nothing,
+                              skill_paths=String[], no_skills::Bool=false)
     env = get_shell_env(model=model.id, session_id=session_manager.header.id,
                         session_file=session_manager.path, provider=model.provider,
                         reasoning=thinking_level, agent_dir=agent_dir)
@@ -175,12 +180,17 @@ function create_agent_session(; cwd::String=pwd(), model::PiAISDK.Model, session
             api_key = String(keys[model.provider])
         end
     end
+    skills, skill_diagnostics = no_skills ? (Any[], Any[]) :
+        load_skills(cwd; agent_dir=agent_dir, skill_paths=skill_paths,
+                    include_defaults=true, settings=settings)
     retry = retry_policy(settings)
     auto_compaction = Bool(get(settings, "autoCompaction", true))
     session = AgentSession(PiAgentCore.Agent(model=model), session_manager, String(cwd), model,
                            thinking_level, tools, auto_compaction, retry, settings,
                            Function[], ReentrantLock(), nothing, 0, false, false, false,
-                           agent_dir, api_key, nothing, false)
+                           agent_dir, api_key, nothing, false, Any[],
+                           Dict{String,Any}(), skills, skill_diagnostics)
+    attach_mcp!(session)
     history = build_context(session_manager)
     if isempty(history) || !(history[1] isa PiAISDK.SystemMessage)
         sys = _system_message_for(session; system_prompt=system_prompt,
@@ -270,6 +280,7 @@ prompt!(session, "What does src/PiCodingAgent.jl export?")
 """
 function prompt!(s::AgentSession, text::AbstractString; images=PiAISDK.ImageContent[])
     s.durable_read_only && throw(ArgumentError("durable store is read-only"))
+    text = expand_skill_prompt(s, expand_mcp_prompt(s, text))
     s.agent.state.model = s.model
     s.agent.state.thinking_level = s.thinking_level
     s.abort_requested = false
@@ -639,6 +650,7 @@ usable afterwards.
 function close!(s::AgentSession)
     PiAgentCore.abort!(s.agent)
     PiAgentCore.wait_idle(s.agent)
+    close_mcp!(s)
     close!(s.session)
     return nothing
 end
