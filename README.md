@@ -106,17 +106,39 @@ Anthropic OAuth requests use `Authorization: Bearer` plus the required
 - `--mode rpc`: line-delimited JSON commands/responses.
 - default on a TTY: line-oriented REPL with slash commands.
 
-## Compatibility scope (v0.1)
+## Compatibility scope (0.2)
 
-Implemented: AI message/content types, SSE streams, three providers
-(`openai-completions`, `anthropic-messages`, `faux`), agent loop with hooks,
-steering/follow-up queues and abort, eight coding tools, session format v3
-subset, compaction, print/JSON/RPC/REPL entry points.
+`main` contains the 2B/2C/2D implementations. Verified on `main`:
 
-Not implemented: full-screen TUI, extensions, skills, themes, MCP, codemode,
-OAuth login, HTML export, image resizing, branch summarization, telemetry,
-`tool.replay`/`output_schema`, deferred polling, `context_edit` replacement
-semantics, split-turn compaction summaries.
+- AI message/content types, SSE/event streams, OpenAI-compatible /
+  Anthropic / Responses / Azure / Google / Vertex / Bedrock / Mistral
+  providers, image/classifier models, model catalog and credentials.
+- `PiSchema` strict tools and grammar mappings, argument validation, and
+  `PiTelemetry` spans/metrics (NOOP by default).
+- `PiMCP` JSON-RPC client with stdio/Pipe/Streamable HTTP transports,
+  tools/resources/prompts, output limits, config validation and client OAuth;
+  `PiCodingAgent` loads `mcpServers`, bridges tools/resources and exposes
+  `/mcp:prompt` without registering prompts as tools.
+- Skills core: project/user/`.agents`/`--skill`/settings/package sources,
+  frontmatter validation, ignore rules via `GitIgnore.jl`, prompt injection and
+  `/skill:name`.
+- Agent loop with hooks, parallel/sequential tools, steering/follow-up queues,
+  abort, session v3, compaction, durable JSONL subset, and print/JSON/RPC/REPL
+  CLI entry points.
+
+Still open or partially verified:
+
+- 0.2.0 General registration/tags for the new packages.
+- `PiDurable` interoperability with an upstream-generated store, document
+  migrations, full generation/compaction tasks, and complete durable resume
+  coverage.
+- 2C request-snapshot harness and real-provider smoke tests.
+- `PiSchema` known failures (IDNA/IRI/URI and ECMA/PCRE2 regex differences) are
+  recorded in `docs/src/julia-improvements.md` and the conformance report.
+
+Not implemented: full-screen TUI, extensions/package hot reload, codemode,
+HTML/share export, image resizing, branch summarization, and split-turn
+compaction summaries.
 
 Known deviations are recorded in `docs/src/julia-improvements.md`. Failed
 assistant messages are not persisted (upstream keeps them and filters them
@@ -126,12 +148,13 @@ with `replacement: null` exclusion semantics.
 ## Development
 
 ```sh
-for p in PiAISDK PiAgentCore PiCodingAgent .; do
+for p in PiSchema PiTelemetry PiAISDK PiAgentCore PiDurable PiMCP PiCodingAgent .; do
   julia --project=$p -e 'using Pkg; Pkg.instantiate(); Pkg.test()'
 done
 julia --project=scripts scripts/check-package-boundaries.jl
-julia --project=scripts scripts/snapshot-regression.jl --check
-julia scripts/check-julia-improvements.jl --phase 1 --strict --upstream .upstream
+julia --project=scripts scripts/check-package-dependencies.jl --strict --upstream .upstream
+julia --project=scripts scripts/check-julia-improvements.jl --phase 2 --strict --upstream .upstream
+julia --project=docs docs/make.jl
 ```
 
 `scripts/snapshot-regression.jl --write-baseline` is only for a deliberate
