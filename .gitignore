@@ -15,3 +15,7 @@ docs/Manifest.toml
 
 # Local-only deployment notes
 docs/src/documenter-deploy.md
+
+# Local-only line-count tooling and generated snapshot
+scripts/count-lines.jl
+docs/src/code-stats.md

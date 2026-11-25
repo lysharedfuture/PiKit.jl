@@ -26,7 +26,6 @@ makedocs(
         "JSON events" => "json.md",
         "Sessions" => "sessions.md",
         "Upstream compatibility" => "upstream-compat.md",
-        "Code statistics" => "code-stats.md",
         "Release 0.2.0 materials" => "release-0.2.0.md",
         "Julia improvements" => "julia-improvements.md",
     ],
