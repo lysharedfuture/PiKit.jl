@@ -1,14 +1,21 @@
 @testset "MCP coding integration" begin
     td = mktempdir()
     julia = joinpath(Sys.BINDIR, Base.julia_exename())
-    fixture = joinpath(@__DIR__, "..", "fixtures", "mcp_server.jl") |> abspath
+    fixture_jl = joinpath(@__DIR__, "..", "fixtures", "mcp_server.jl") |> abspath
+    fixture_py = joinpath(@__DIR__, "..", "fixtures", "mcp_server.py") |> abspath
+    python = Sys.which("python3")
+    command = python === nothing ? julia : python
+    args = python === nothing ?
+        ["--startup-file=no", "--project=$(abspath(joinpath(@__DIR__, "..", "..", "..", "PiMCP")))", fixture_jl] :
+        [fixture_py]
+    fixture_timeout = python === nothing ? 120 : 60
     model = AI.Model("faux-1", "faux", "faux", "faux", "http://x"; context_window=128_000)
     settings = Dict{String,Any}(
         "autoCompaction" => false,
         "mcpServers" => Dict{String,Any}(
-            "echo" => Dict{String,Any}("command" => julia,
-                "args" => ["--startup-file=no", "--project=$(abspath(joinpath(@__DIR__, "..", "..", "..", "PiMCP")))", fixture],
-                "timeout" => 120),
+            "echo" => Dict{String,Any}("command" => command,
+                "args" => args,
+                "timeout" => fixture_timeout),
             "disabled" => Dict{String,Any}("command" => "/nonexistent", "enabled" => false),
             "bad" => Dict{String,Any}("args" => []),
         ),

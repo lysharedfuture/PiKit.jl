@@ -5,6 +5,7 @@
 #   julia --project=scripts scripts/check-package-dependencies.jl --root /tmp/fixture
 #   julia --project=scripts scripts/check-package-dependencies.jl --upstream .upstream
 #   julia --project=scripts scripts/check-package-dependencies.jl --strict
+#   julia --project=scripts scripts/check-package-dependencies.jl --allow-missing-changes
 #   julia --project=scripts scripts/check-package-dependencies.jl --self-test
 #
 # Enforces:
@@ -69,7 +70,7 @@ end
 function check(root::AbstractString;
                graph_path::AbstractString = joinpath(root, DEFAULT_GRAPH),
                upstream_dir::Union{Nothing,AbstractString} = nothing,
-               strict::Bool = false)
+               strict::Bool = false, allow_missing_changes::Bool = false)
     violations = String[]
     isfile(graph_path) || (fail!(violations, "missing $(graph_path)"); return violations)
 
@@ -209,7 +210,8 @@ function check(root::AbstractString;
         src in names || fail!(violations, "planned edge source unknown: $(src)")
         dst in names || fail!(violations, "planned edge target unknown: $(dst)")
         change = get(raw, "change", nothing)
-        change isa AbstractString && isdir(joinpath(root, "changes", change)) ||
+        (change isa AbstractString &&
+         (allow_missing_changes || isdir(joinpath(root, "changes", change)))) ||
             fail!(violations, "planned edge $(src) -> $(dst): missing or unknown change $(repr(change))")
         edge in actual_edges &&
             fail!(violations, "planned edge $(src) -> $(dst) now exists; promote it to the manifest graph")
@@ -218,7 +220,8 @@ function check(root::AbstractString;
     for name in sort(collect(keys(planned)))
         entry = planned[name]
         change = get(entry, "change", nothing)
-        change isa AbstractString && isdir(joinpath(root, "changes", change)) ||
+        (change isa AbstractString &&
+         (allow_missing_changes || isdir(joinpath(root, "changes", change)))) ||
             fail!(violations, "planned package $(name): missing or unknown change $(repr(change))")
         get(entry, "upstream", "") isa AbstractString ||
             fail!(violations, "planned package $(name): upstream must be a string")
@@ -282,7 +285,8 @@ function check(root::AbstractString;
         end
         reason isa AbstractString && !isempty(reason) ||
             fail!(violations, "deviation $(src) -> $(dst): missing reason")
-        change isa AbstractString && isdir(joinpath(root, "changes", change)) ||
+        (change isa AbstractString &&
+         (allow_missing_changes || isdir(joinpath(root, "changes", change)))) ||
             fail!(violations, "deviation $(src) -> $(dst): missing or unknown change $(repr(change))")
         src in names || fail!(violations, "deviation source unknown: $(src)")
         dst in names || fail!(violations, "deviation target unknown: $(dst)")
@@ -547,6 +551,7 @@ function main(args)
     upstream_dir = nothing
     upstream_set = false
     strict = false
+    allow_missing_changes = false
     self_test = false
     i = 1
     while i <= length(args)
@@ -564,6 +569,8 @@ function main(args)
             upstream_dir = nothing; upstream_set = true
         elseif arg == "--strict"
             strict = true
+        elseif arg == "--allow-missing-changes"
+            allow_missing_changes = true
         elseif arg == "--self-test"
             self_test = true
         else
@@ -580,7 +587,8 @@ function main(args)
     self_test && (run_self_test(); return nothing)
 
     graph_file = graph_path === nothing ? joinpath(root, DEFAULT_GRAPH) : graph_path
-    violations = check(root; graph_path = graph_file, upstream_dir = upstream_dir, strict = strict)
+    violations = check(root; graph_path = graph_file, upstream_dir = upstream_dir,
+                       strict = strict, allow_missing_changes = allow_missing_changes)
     if isempty(violations)
         graph = TOML.parsefile(graph_file)
         packages = get(graph, "packages", Dict{String,Any}())
