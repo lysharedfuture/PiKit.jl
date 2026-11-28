@@ -151,7 +151,7 @@ Release notes:
 
 ```sh
 # wait for each registry PR to merge and TagBot to create tags
-julia -e 'using Pkg; Pkg.add(["PiAISDK","PiAgentCore","PiCodingAgent","PiDurable","PiKit"]); using PiKit'
+julia -e 'using Pkg; Pkg.add(["PiSchema","PiTelemetry","PiAISDK","PiAgentCore","PiDurable","PiMCP","PiCodingAgent","PiKit"]); using PiKit'
 ```
 
 Record the tag, Release, Documenter deployment and clean-environment install in

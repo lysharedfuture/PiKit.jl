@@ -12,21 +12,50 @@ upstream authors.
 
 | Package | Role | Upstream |
 |---|---|---|
+| [`PiSchema`](schema.md) | zero-dependency JSON Schema compiler: draft 2020-12/7, refs, formats, coerce, strict tools | `pi-schema` |
+| [`PiTelemetry`](telemetry.md) | zero-dependency telemetry context, NOOP/in-memory spans, metrics, trace rendering | `pi-telemetry` |
 | [`PiAISDK`](sdk.md) | message/content types, event streams, SSE, JSON codec, schema validation, model catalog, credentials, retry, providers | `pi-ai` |
 | [`PiAgentCore`](agent-core.md) | agent loop, hooks, queues, abort, tool execution, event model | `pi-agent-core` |
-| [`PiCodingAgent`](coding-agent.md) | coding tools, session v3, compaction, system prompt, `AgentSession` runtime | `pi-coding-agent` (library part) |
+| [`PiDurable`](durable.md) | JSONL format-1 store, atomic commits, tasks, replay, deferred polling | `pi-durable` |
+| [`PiMCP`](mcp.md) | MCP client: JSON-RPC, stdio/Pipe/HTTP transports, tools/resources/prompts, OAuth | `pi-mcp` |
+| [`PiCodingAgent`](coding-agent.md) | coding tools, session v3, compaction, system prompt, skills, MCP integration, `AgentSession` runtime | `pi-coding-agent` (library part) |
 | [`PiKit`](pikit.md) | CLI (`print`/`json`/`rpc`/`repl`), config, log sink, `PiKit.main` | `pi-coding-agent` (CLI part) |
 
-Dependency direction is `PiAISDK ← PiAgentCore ← PiCodingAgent ← PiKit`; each
-package can be installed on its own.
+`PiSchema` and `PiTelemetry` feed `PiAISDK`; `PiAgentCore` builds on it, and
+`PiDurable` / `PiMCP` provide sibling runtimes. `PiCodingAgent` combines the
+AI, agent, MCP and skills layers, while `PiKit` is the CLI aggregate:
+
+```text
+PiSchema ───┐
+            ├─→ PiAISDK → PiAgentCore → PiDurable
+PiTelemetry ┘                   │
+                                ├─→ PiCodingAgent → PiKit
+PiMCP ──────────────────────────┘
+```
+
+Each package can be installed on its own.
 
 ```julia
 using Pkg
-Pkg.add(["PiAISDK", "PiAgentCore", "PiCodingAgent", "PiKit"])
+Pkg.add(["PiSchema", "PiTelemetry", "PiAISDK", "PiAgentCore",
+         "PiDurable", "PiMCP", "PiCodingAgent", "PiKit"])
 ```
 
 From a checkout, `Pkg.develop(path="/path/to/PiKit")` resolves the subpackages
 through the root project.
+
+## PiSchema
+
+```julia
+using PiSchema
+schema = Dict("type" => "object", "required" => ["name"],
+              "properties" => Dict("name" => Dict("type" => "string")))
+validator = PiSchema.compile(schema)
+PiSchema.check(validator, Dict("name" => "PiKit"))   # true
+```
+
+See the [PiSchema API reference](schema.md) for drafts, references, formats and
+strict tool schemas.
 
 ## PiAISDK
 
@@ -73,6 +102,25 @@ PiCodingAgent.close!(session)
 
 `grep` uses `ripgrep_jll` and `find` uses `fd_jll`; no binaries are downloaded
 at runtime.
+
+## PiDurable
+
+Durable JSONL storage, task/replay semantics and deferred polling live in
+[`PiDurable`](durable.md); durable CLI options are documented in
+[`cli.md`](cli.md).
+
+## PiMCP
+
+The MCP client and its stdio/Pipe/Streamable HTTP transports, tools, resources,
+prompts and OAuth support are documented in [`PiMCP`](mcp.md). Coding-agent
+integration uses `mcpServers` settings and exposes MCP tools/resources through
+`PiCodingAgent`.
+
+## PiTelemetry
+
+`PiTelemetry` provides explicit telemetry contexts, NOOP and in-memory spans,
+metrics and trace rendering; see the [API reference](telemetry.md). Recording is
+disabled unless the caller passes a telemetry span through `StreamOptions`.
 
 ## PiKit
 

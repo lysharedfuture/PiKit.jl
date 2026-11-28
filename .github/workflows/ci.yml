@@ -31,7 +31,8 @@ jobs:
       fail-fast: false
       matrix:
         julia-version: ['1.13', '1']
-        package: ['PiAISDK', 'PiAgentCore', 'PiDurable', 'PiCodingAgent', '.']
+        package: ['PiSchema', 'PiTelemetry', 'PiAISDK', 'PiAgentCore',
+                  'PiDurable', 'PiMCP', 'PiCodingAgent', '.']
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
@@ -72,6 +73,12 @@ jobs:
           - package: '.'
             dir: src
             name: pikit
+          - package: PiSchema
+            dir: PiSchema/src
+            name: pischema
+          - package: PiTelemetry
+            dir: PiTelemetry/src
+            name: pitelemetry
           - package: PiAISDK
             dir: PiAISDK/src
             name: piaisdk
@@ -84,6 +91,9 @@ jobs:
           - package: PiDurable
             dir: PiDurable/src
             name: pidurable
+          - package: PiMCP
+            dir: PiMCP/src
+            name: pimcp
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2

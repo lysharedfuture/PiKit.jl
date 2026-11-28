@@ -1,10 +1,9 @@
 # PiCodingAgent
 
-`PiCodingAgent` is the coding-agent library layer of PiKit: the file and shell
-tools, the session v3 JSONL format, compaction, the system-prompt builder, and
-the `AgentSession` runtime. It sits between `PiAgentCore` and the `PiKit` CLI in
-the dependency chain `PiAISDK ← PiAgentCore ← PiCodingAgent ← PiKit`, and
-corresponds to the library part of upstream `@earendil-works/pi-coding-agent`.
+`PiCodingAgent` is the coding-agent library layer of PiKit: file and shell
+tools, session v3 JSONL format, compaction, skills, MCP integration,
+system-prompt builder, and `AgentSession` runtime. It builds on `PiAISDK` and
+`PiAgentCore`, uses `PiMCP` for MCP servers, and sits below the `PiKit` CLI.
 
 A minimal session:
 
