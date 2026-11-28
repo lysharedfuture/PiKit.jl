@@ -14,6 +14,8 @@ jobs:
         with:
           version: '1.13'
       - uses: julia-actions/cache@v2
+      - name: Instantiate scripts
+        run: julia --project=scripts -e 'using Pkg; Pkg.instantiate()'
       - name: Package boundaries
         run: julia --startup-file=no --project=scripts scripts/check-package-boundaries.jl
       - name: Project rules

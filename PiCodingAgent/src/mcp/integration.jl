@@ -305,7 +305,8 @@ function attach_mcp!(s::AgentSession)
         get(cfg.config, "enabled", true) === false && continue
         timeout_s = get(cfg.config, "timeout", 30)
         timeout_ms = round(Int, timeout_s * 1000)
-        client = PiMCP.McpClient(PiMCP.McpClientOptions(name="pikit", version="0.2.0"))
+        client = PiMCP.McpClient(PiMCP.McpClientOptions(name="pikit", version="0.2.0",
+                                                         request_timeout_ms=timeout_ms))
         transport = nothing
         try
             if cfg.kind == :stdio

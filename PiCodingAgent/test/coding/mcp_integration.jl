@@ -8,7 +8,7 @@
         "mcpServers" => Dict{String,Any}(
             "echo" => Dict{String,Any}("command" => julia,
                 "args" => ["--startup-file=no", "--project=$(abspath(joinpath(@__DIR__, "..", "..", "..", "PiMCP")))", fixture],
-                "timeout" => 10),
+                "timeout" => 120),
             "disabled" => Dict{String,Any}("command" => "/nonexistent", "enabled" => false),
             "bad" => Dict{String,Any}("args" => []),
         ),
