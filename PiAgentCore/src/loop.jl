@@ -147,6 +147,11 @@ function execute_tool_calls(context::AgentContext, assistant::PiAISDK.AssistantM
 
     prepared = Any[]
     for call in calls
+        if signal !== nothing && PiAISDK.is_aborted(signal)
+            result = _tool_error_result("Operation aborted")
+            push!(prepared, (call=call, tool=nothing, args=call.arguments, result=result, duration=0))
+            continue
+        end
         tool = get(tool_map, call.name, nothing)
         if tool === nothing
             result = _tool_error_result("Tool \"$(call.name)\" not found")
@@ -193,6 +198,12 @@ function execute_tool_calls(context::AgentContext, assistant::PiAISDK.AssistantM
 
     function run_one!(entry, index)
         entry.result !== nothing && return entry
+        if signal !== nothing && PiAISDK.is_aborted(signal)
+            result = _tool_error_result("Operation aborted")
+            emit(ToolExecutionStartEvent(entry.call.id, entry.call.name, entry.args))
+            emit(ToolExecutionEndEvent(entry.call.id, entry.call.name, entry.args, result, true, 0))
+            return (call=entry.call, tool=entry.tool, args=entry.args, result=result, duration=0)
+        end
         tool = entry.tool
         emit(ToolExecutionStartEvent(entry.call.id, entry.call.name, entry.args))
         start_ns = time_ns()

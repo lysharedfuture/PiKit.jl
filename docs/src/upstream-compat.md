@@ -9,11 +9,12 @@ upstream revision is verified.
 
 | PiKit | Upstream source | Upstream packages | Verified |
 |---|---|---|---|
-| 0.2.x (2A split) | `earendil-works/pi` @ `06aa6563e4d51d6df5de6c9664c3a868f3f5bb2a` | `pi-ai`, `pi-agent-core`, `pi-coding-agent` (reported 1.5.0) | 2026-11-12 |
+| 0.3.x (2E sync) | `earendil-works/pi` `1.6.1` snapshot | `pi-ai`, `pi-agent-core`, `pi-coding-agent`, `pi-durable`, `pi-schema`, `pi-mcp`, `pi-telemetry` at 1.6.1 | 2026-12-02 |
 
-The baseline is an exact commit, not a floating npm range. Upstream package
-versions can differ from the nearest release tag because the snapshot may be
-ahead of the tag; the commit is authoritative for reproduction.
+The baseline is the verified upstream `1.6.1` snapshot. Package versions are
+recorded from their `package.json`; the local snapshot has no Git metadata, so
+the 1.6.1 directory is the reproducible source of truth until a commit is
+recorded.
 
 ## Package layout
 
@@ -24,7 +25,7 @@ Upstream ships one npm package per layer; PiKit mirrors that mapping:
 | `PiAISDK` | `@earendil-works/pi-ai` | `HTTP`/`JSON` + stdlib only | [sdk.md](sdk.md) |
 | `PiAgentCore` | `@earendil-works/pi-agent-core` | depends on `PiAISDK` | [agent-core.md](agent-core.md) |
 | `PiCodingAgent` | `@earendil-works/pi-coding-agent` (library part) | tools, session, compaction, runtime | [coding-agent.md](coding-agent.md) |
-| `PiDurable` | `@earendil-works/pi-durable` | JSONL format-1 subset; codemode/images/env/tool-search excluded | [durable.md](durable.md) |
+| `PiDurable` | `@earendil-works/pi-durable` | upstream 1.6.1 **core subset**; signals/parks/gates, tagged 1.6.x API, ConversationTranscript/window/watch, StoreStorage, codemode/images/env/tool-search excluded | [durable.md](durable.md) |
 | `PiKit` | `@earendil-works/pi-coding-agent` (CLI/aggregate part) | `print`/`json`/`rpc`/`repl`, config, log sink | [pikit.md](pikit.md) |
 
 Upstream exports CLI parsing from the `pi-coding-agent` package root
@@ -62,16 +63,17 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 | File-first logging with per-file tags | ported | `test/logging.jl`, `test/logging_audit.jl` |
 | Package boundaries and snapshot equality | ported | `scripts/check-package-boundaries.jl`, `scripts/snapshot-regression.jl` |
 
-## 2C smoke record (`2026-11-14`)
+## 2C smoke record
 
-Live provider smoke was **not executed**: this environment has no provider
-credentials and outbound provider calls are not permitted for the test run.
-Protocol coverage is instead asserted against request/stream snapshots in the
-test files listed above (mock HTTP server, zero network). A real smoke must be
-recorded here before release, one row per provider:
+DeepSeek official was executed once on `2026-12-02` with the credential injected
+only into the test process. Other providers remain unexecuted; their protocol
+coverage is asserted against request/stream snapshots (mock HTTP server, zero
+network). A real smoke must be recorded here before release, one row per
+provider:
 
 | Provider / model | Stop reason | Usage | Notes |
 |---|---|---|---|
+| DeepSeek official / `deepseek-chat` | `stop` | input 1190, cacheRead 1024, output 8, total 1198 | HTTP 200; server responded as `deepseek-flash`; `2026-12-02` |
 | OpenAI Responses / — | not run | — | needs `OPENAI_API_KEY` |
 | Azure Responses / — | not run | — | needs endpoint + key |
 | Google Generative AI / — | not run | — | needs `GEMINI_API_KEY` |
@@ -93,13 +95,25 @@ executed in this environment.
 
 | Area | Upstream target | PiKit plan | Status |
 |---|---|---|---|
-| MCP client | `pi-mcp 1.5.0`: JSON-RPC, stdio/Streamable HTTP/Pipe, tools, resources, client OAuth, no prompts | `PiMCP` from scratch; adds prompts `list/get`; does not depend on `ModelContextProtocol.jl` | ported |
+| MCP client | `pi-mcp 1.6.1`: JSON-RPC, stdio/Streamable HTTP/Pipe, tools, resources, client OAuth, no prompts | `PiMCP` from scratch; adds prompts `list/get`; does not depend on `ModelContextProtocol.jl` | ported |
 | Skills | Agent Skills `SKILL.md` discovery/validation, ignore, prompt injection, `/skill:name` | `PiCodingAgent` core; `.pi`/agentDir/`.agents`/`--skill`/settings/override/package sources | ported |
 | Ignore semantics | npm `ignore 7.0.8`: `.gitignore`/`.ignore`/`.fdignore` | `GitIgnore.jl 0.1.x` for `.gitignore`/`.git/info/exclude`; in-memory adapter for `.ignore`/`.fdignore` | ported, known difference: npm-specific edge cases |
 
 Hard dependencies match upstream package boundaries: `PiAISDK → PiSchema,
 PiTelemetry`, `PiAgentCore → PiAISDK`, `PiDurable → PiAISDK, PiAgentCore`,
 `PiMCP → JSON/HTTP/stdlib only`, `PiCodingAgent → PiAISDK, PiAgentCore, PiMCP`.
+
+## 2E: Upstream 1.6.1 sync
+
+| Area | Upstream target | PiKit status |
+|---|---|---|
+| Schema | 1.5.1 builders/coerce/validate and 1.6.1 source | ported: bigint/undefined/unsafe/recursive/equal/validate |
+| MCP | `pi-mcp 1.6.1` result/model-content helpers and transport fixes | ported |
+| AI | `pi-ai 1.6.1` strict/retry/SSE/catalog, pi-decision, cache-warming helper | ported except Anthropic message threads and Node bundle/session-resource features |
+| Agent loop | abort mid-batch results, streamProxy linear parsing | abort ported; streamProxy remains excluded |
+| Coding tools | find/grep path semantics, bash full-output errors, edit/read/settings/powershell/session fixes | ported for library tools |
+| Durable | `pi-durable 1.6.1` | **core subset only**; see `durable.md` |
+| TUI/extensions/codemode | `pi-coding-agent 1.6.1` UI/extension changes | excluded |
 
 Third-party decision: `ModelContextProtocol.jl 0.7.0` is a **server**
 implementation (no client API) with a different dependency stack (JSON3,

@@ -26,7 +26,9 @@ function powershell_exec(command::String, cwd::String; on_data=nothing,
                                timed_out=false, aborted=false, full_output_path="")
     config = get_powershell_config()
     prefix = "try { [Console]::OutputEncoding=[System.Text.Encoding]::UTF8 } catch {}; "
-    full_command = prefix * command
+    suffix = lowercase(basename(config.shell)) == "powershell.exe" && !endswith(command, '`') ?
+        "\n;\nif (\$?) { exit 0 }\nif ((\$LASTEXITCODE -eq 0) -and (\"\$(\$Error[0].FullyQualifiedErrorId)\" -like \"NativeCommandError*\")) { exit 0 }\nexit 1" : ""
+    full_command = prefix * command * suffix
     args = vcat(config.args, [full_command])
     cmd = Cmd(vcat([config.shell], args))
     Sys.iswindows() || (cmd = detach(cmd))
@@ -37,7 +39,7 @@ function powershell_exec(command::String, cwd::String; on_data=nothing,
         run(pipeline(cmd; stdout=out_io, stderr=out_io); wait=false)
     catch err
         close(out_io)
-        return (exit_code=1, output=sprint(showerror, err), timed_out=false, aborted=false, full_output_path=outfile)
+        return (exit_code=1, output=sprint(showerror, err), timed_out=false, aborted=false, full_output_path=outfile, full_output_error=nothing)
     end
     started = time()
     timed_out = false
@@ -63,7 +65,7 @@ function powershell_exec(command::String, cwd::String; on_data=nothing,
         @debug "closing powershell output file failed" _group=LOG_TAG exception=(err, catch_backtrace())
     end
     return (exit_code=process.exitcode, output=sanitize_binary_output(_read_if_exists(outfile)),
-            timed_out=timed_out, aborted=aborted, full_output_path=outfile)
+            timed_out=timed_out, aborted=aborted, full_output_path=outfile, full_output_error=nothing)
 end
 
 """

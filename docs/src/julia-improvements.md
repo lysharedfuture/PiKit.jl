@@ -281,6 +281,36 @@
 - Julia 方案：`PiMCP` 定义 storage/auth-provider 注入点，不依赖 `PiAISDK`；实现 discovery、DCR、PKCE、token refresh/401 重试与 loopback 回调；`PiCodingAgent` 把凭据写入 agent store、注册三个只读 resources 工具，并把 prompts 映射为 `/mcp:prompt`，不注册为 Tool。
 - 结论：采纳
 
+## 2E 上游 1.6.1 同步与 0.3.0
+
+### 2E-01 上游 1.6.1 strict/retry/provider 行为同步
+
+- 上游：packages/ai/src/providers/compat-schema.ts:1
+- 观察：1.6.1 将 strict mode、错误重试、SSE 线性解析和 provider 默认模型集中在 compat/适配器；静默降级会把不支持的 strict 请求伪装为成功。
+- Julia 方案：`PiAISDK` 按 compat 发送 Google `VALIDATED`、Anthropic/Bedrock strict 与 Claude 超限回退；SSE 只扫描新增 chunk；`pi-decision` 使用 `/decision` 协议；Node bundle/session-resource 特性在兼容矩阵明确列出。
+- 结论：采纳
+
+### 2E-02 MCP result/model content helper 与传输修复
+
+- 上游：packages/mcp/src/result-schema.ts:1
+- 观察：1.6.1 把 MCP 工具的输出 schema、嵌入资源、二进制保存和 resource link 提示下沉到 `pi-mcp`，避免 coding agent 重复实现。
+- Julia 方案：`PiMCP` 新增 `create_mcp_result_schema`、`to_mcp_model_content` 和 `mcp_server_summary`；`PiCodingAgent` 只负责保存路径与 20KB 限制，不再维护第二套内容转换。
+- 结论：采纳
+
+### 2E-03 coding 工具路径、输出与会话兼容
+
+- 上游：packages/coding-agent/src/core/tools/find.ts:1
+- 观察：1.6.1 明确 find/grep 的相对路径语义，修复 bash 全文输出保存失败、edit 行尾、read 图片提示和 notices 设置。
+- Julia 方案：`PiCodingAgent` 让 find 以搜索目录为 cwd、grep 保留 ripgrep context 行；bash 增加 `full_output_error`；edit 先算 diff 再写；read 用 `imageUnsupportedByModel` details；notices 迁移到 `notices.*`。
+- 结论：采纳
+
+### 2E-04 durable 1.6.1 core subset 边界
+
+- 上游：packages/durable/src/signals.ts:1
+- 观察：1.6.1 durable 引入 signals、parks/gates、tagged breaking shapes、ConversationTranscript/window/watch 和 StoreStorage；当前 PiDurable 只有 JSONL/task core。
+- Julia 方案：`PiDurable 0.3.0` 明确发布为 `1.6.1 core subset`，保留 JSONL、原子提交、documents、task replay、deferred polling、read-only 与 crash recovery；其余能力不提供 stub，列入兼容矩阵排除项。
+- 结论：采纳
+
 ## 三期（v0.5–v1.0）
 
 未开始。3A–3E 启动前须在 `specs/development-process/spec.md` 登记必选主题与 ID，再按同一格式记录，每波至少 3 条。

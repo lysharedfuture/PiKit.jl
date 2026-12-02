@@ -38,7 +38,7 @@ end
 _json_object(x) = x isa AbstractDict
 _json_array(x) = x isa AbstractVector
 _json_string(x) = x isa AbstractString
-_json_number(x) = x isa Number && !(x isa Bool)
+_json_number(x) = x isa Number && !(x isa Bool) && !(x isa Complex) && isfinite(x)
 _json_integer(x) = _json_number(x) && isinteger(x)
 
 function _error!(result::Result, path::AbstractString, keyword::AbstractString, message::AbstractString)
@@ -48,7 +48,9 @@ function _error!(result::Result, path::AbstractString, keyword::AbstractString, 
 end
 
 function _json_equal(a, b)
-    if a isa Bool || b isa Bool
+    if a === missing || b === missing
+        return a === missing && b === missing
+    elseif a isa Bool || b isa Bool
         return a isa Bool && b isa Bool && a == b
     elseif _json_number(a) && _json_number(b)
         return a == b
@@ -68,11 +70,13 @@ end
 
 function _type_matches(value, name::AbstractString)
     name == "null" && return value === nothing
+    name == "undefined" && return value === missing
     name == "boolean" && return value isa Bool
     name == "object" && return _json_object(value)
     name == "array" && return _json_array(value)
     name == "number" && return _json_number(value)
     name == "integer" && return _json_integer(value)
+    name == "bigint" && return value isa BigInt
     name == "string" && return _json_string(value)
     return false
 end
@@ -357,6 +361,8 @@ function _eval_body(ctx::EvalContext, schema, instance, path::AbstractString)
 
     # --- object ------------------------------------------------------------
     if _json_object(instance)
+        required = haskey(schema, "required") && schema["required"] isa AbstractVector ?
+            Set(String[String(name) for name in schema["required"]]) : Set{String}()
         haskey(schema, "maxProperties") && length(instance) > schema["maxProperties"] &&
             _error!(result, path, "maxProperties", "object has too many properties")
         haskey(schema, "minProperties") && length(instance) < schema["minProperties"] &&
@@ -378,6 +384,7 @@ function _eval_body(ctx::EvalContext, schema, instance, path::AbstractString)
         if haskey(schema, "properties") && schema["properties"] isa AbstractDict
             for (name, subschema) in schema["properties"]
                 haskey(instance, name) || continue
+                instance[name] === missing && !(String(name) in required) && continue
                 _merge_assertions!(result, _eval(ctx, subschema, instance[name], _child(path, name)))
                 push!(result.props, String(name))
             end
@@ -387,6 +394,7 @@ function _eval_body(ctx::EvalContext, schema, instance, path::AbstractString)
             for (pattern, subschema) in schema["patternProperties"]
                 regex = _regex(ctx, pattern)
                 for (name, value) in instance
+                    value === missing && continue
                     occursin(regex, name) || continue
                     _merge_assertions!(result, _eval(ctx, subschema, value, _child(path, name)))
                     push!(result.props, String(name))
@@ -398,6 +406,7 @@ function _eval_body(ctx::EvalContext, schema, instance, path::AbstractString)
             additional = schema["additionalProperties"]
             for (name, value) in instance
                 name in result.props && continue
+                value === missing && continue
                 if additional === false
                     _error!(result, _child(path, name), "additionalProperties",
                             "additional property is not allowed")
@@ -533,3 +542,21 @@ function errors(validator::Validator, value)
     result = _eval(ctx, validator.root, value, "")
     return result.valid ? ValidationError[] : result.errors
 end
+
+"""
+    validate(validator, value)
+
+Check without coercion. Returns a named tuple `(ok, value, errors)`; `value` is
+the original value.
+"""
+function validate(validator::Validator, value)
+    errs = errors(validator, value)
+    return (ok = isempty(errs), value = value, errors = errs)
+end
+
+"""
+    equal(a, b) -> Bool
+
+JSON equality used by `const`, `enum`, and `uniqueItems`.
+"""
+equal(a, b) = _json_equal(a, b)

@@ -36,6 +36,7 @@
     @test r5.content[2].mime_type == "image/png"
     noimg = CA.read_tool(td; supports_images=false)
     r6 = noimg.execute("id", Dict{String,Any}("path" => "x.png"), nothing, nothing)
-    @test length(r6.content) == 1
-    @test occursin("does not support images", r6.content[1].text)
+    @test r6.content[2] isa AI.ImageContent
+    @test r6.details["imageUnsupportedByModel"] === true
+    @test !occursin("does not support images", r6.content[1].text)
 end

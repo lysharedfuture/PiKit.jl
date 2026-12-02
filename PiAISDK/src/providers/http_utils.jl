@@ -77,7 +77,7 @@ end
 
 function should_provider_retry(status)
     return status == 429 || status == 500 || status == 502 || status == 503 || status == 504 ||
-           status == 520 || status == 524
+           status == 520 || status == 524 || status == 525
 end
 
 function sse_json(data)

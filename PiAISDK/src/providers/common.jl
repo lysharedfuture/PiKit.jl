@@ -138,6 +138,27 @@ function grammar_tool(t, model)
     return (syntax = syntax, definition = definition, input_property = input_property)
 end
 
+const _STRICT_LIMIT_SESSIONS = Set{String}()
+
+const _STRICT_TOOL_LIMIT_MESSAGES = (
+    "The compiled grammar is too large",
+    "Too many strict tools (",
+    "Schemas contains too many parameters with union types (",
+)
+
+is_strict_tool_limit_error(message) =
+    any(text -> occursin(text, String(message)), _STRICT_TOOL_LIMIT_MESSAGES)
+
+function mark_strict_tool_limits_exceeded(session_id)
+    session_id === nothing && return nothing
+    push!(_STRICT_LIMIT_SESSIONS, String(session_id))
+    length(_STRICT_LIMIT_SESSIONS) > 10_000 && delete!(_STRICT_LIMIT_SESSIONS, first(_STRICT_LIMIT_SESSIONS))
+    return nothing
+end
+
+has_exceeded_strict_tool_limits(session_id) =
+    session_id !== nothing && String(session_id) in _STRICT_LIMIT_SESSIONS
+
 function _compat(model::Model, key, default=nothing)
     return get(model.compat, String(key), default)
 end

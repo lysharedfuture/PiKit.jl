@@ -5,8 +5,10 @@ PiCodingAgent ← PiKit`) and the Julia counterpart of `@earendil-works/pi-ai`.
 It defines the content and message types shared by every layer, the JSON codec
 that preserves unknown fields, SSE parsing and the `AssistantMessageEventStream`
 event model, the model catalog and credential lookup, retry and context-overflow
-classification, and the `openai-completions`, `anthropic-messages`, and offline
-`faux` providers. It does not depend on any other PiKit package.
+classification, strict/grammar tool sampling, and the OpenAI-compatible,
+Anthropic, Responses, Azure, Google, Vertex, Bedrock, Mistral, image and
+classifier providers (including `pi-decision`), plus the offline `faux` provider.
+It depends only on `PiSchema` and `PiTelemetry`.
 
 ## Quick start
 

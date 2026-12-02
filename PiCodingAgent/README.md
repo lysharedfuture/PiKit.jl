@@ -1,5 +1,7 @@
 # PiCodingAgent
 
+Upstream baseline: `pi-coding-agent 1.6.1` (library subset); package version `0.3.0`.
+
 Coding-agent layer of the PiKit stack. It provides the file and shell tools, the
 session v3 JSONL format, context compaction, the system-prompt builder, and the
 `AgentSession` runtime that ties them together.

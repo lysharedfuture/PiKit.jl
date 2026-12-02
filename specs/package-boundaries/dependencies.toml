@@ -14,7 +14,7 @@
 # out of scope. External dependencies are not mirrored; their compat entries are
 # checked by scripts/check-project-rules.jl.
 
-upstream_baseline = "06aa6563e4d51d6df5de6c9664c3a868f3f5bb2a"
+upstream_baseline = "1.6.1"
 
 order = [
     "PiSchema",
@@ -30,7 +30,7 @@ order = [
 [packages.PiSchema]
 uuid = "9f0a9c3f-861e-4434-a204-f0c0f6dfb15b"
 upstream = "schema"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 zero_deps = true
 deps = []
 weakdeps = []
@@ -38,7 +38,7 @@ weakdeps = []
 [packages.PiTelemetry]
 uuid = "ffbdd6f8-e0e2-4a7e-9036-3383cf8e3f07"
 upstream = "telemetry"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 zero_deps = true
 deps = []
 weakdeps = []
@@ -46,7 +46,7 @@ weakdeps = []
 [packages.PiAISDK]
 uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 upstream = "ai"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 deps = ["PiSchema", "PiTelemetry"]
 weakdeps = []
 
@@ -54,28 +54,28 @@ weakdeps = []
 uuid = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
 upstream = "agent"
 upstream_name = "pi-agent-core"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 deps = ["PiAISDK"]
 weakdeps = []
 
 [packages.PiMCP]
 uuid = "afcc0756-ea6b-4570-b5bf-25a14c1fde3d"
 upstream = "mcp"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 deps = []
 weakdeps = []
 
 [packages.PiCodingAgent]
 uuid = "0b8fd38c-6e68-41ee-b4d7-56f7890dc08d"
 upstream = "coding-agent"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 deps = ["PiAISDK", "PiAgentCore", "PiMCP"]
 weakdeps = []
 
 [packages.PiDurable]
 uuid = "79c26386-9e08-408e-ae97-6364a471a2ed"
 upstream = "durable"
-upstream_version = "1.5.0"
+upstream_version = "1.6.1"
 deps = ["PiAISDK", "PiAgentCore"]
 weakdeps = []
 

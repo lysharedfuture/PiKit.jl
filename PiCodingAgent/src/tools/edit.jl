@@ -181,11 +181,11 @@ function edit_tool(cwd::String)
             cursor <= lastindex(original) && print(io, original[cursor:end])
             updated = String(take!(io))
             output = (bom ? "\ufeff" : "") * _restore_eol(updated, eol)
-            write(resolved, output)
             details = Dict{String,Any}(
                 "diff" => _line_diff(original, updated),
                 "patch" => _unified_patch(String(args["path"]), original, updated),
             )
+            write(resolved, output)
             return PiAgentCore.ToolResult(
                 AbstractContent[TextContent("Successfully replaced $(length(edits)) block(s) in $(String(args["path"])).")];
                 details=details)

@@ -116,3 +116,179 @@ function limit_mcp_content(content::AbstractVector; save_output=nothing)
     images = Any[c for c in content if c isa McpImageContent]
     return (content=Any[McpTextContent(warning); images], full_output_path=full_path)
 end
+
+# ---------------------------------------------------------------------------
+# 1.6.1 model-facing content and result schema helpers
+
+"""
+    McpModelContentOptions(; save_output=nothing, read_resource_tool=nothing)
+
+Options for [`to_mcp_model_content`](@ref): save non-text binary resources and
+name the tool that reads MCP resources.
+"""
+struct McpModelContentOptions
+    save_output::Union{Nothing,Function}
+    read_resource_tool::Union{Nothing,String}
+end
+McpModelContentOptions(; save_output=nothing, read_resource_tool=nothing) =
+    McpModelContentOptions(save_output, read_resource_tool === nothing ? nothing : String(read_resource_tool))
+
+function _mcp_format_size(bytes::Integer)
+    bytes < 1024 && return string(bytes, "B")
+    bytes < 1024 * 1024 && return string(round(bytes / 1024; digits=1), "KB")
+    return string(round(bytes / (1024 * 1024); digits=1), "MB")
+end
+
+function _mcp_text_mime(mime)
+    mime isa AbstractString || return false
+    type = lowercase(first(split(mime, ';')))
+    return startswith(type, "text/") || type == "application/json" ||
+           endswith(type, "+json") || endswith(type, "+xml")
+end
+
+function _mcp_extension(uri::AbstractString)
+    path = try
+        u = HTTP.URI(uri)
+        u.path
+    catch
+        String(uri)
+    end
+    m = match(r"\.[A-Za-z0-9]{1,8}$", path)
+    return m === nothing ? ".bin" : m.match
+end
+
+function _mcp_resource_content(server::AbstractString, resource, options::McpModelContentOptions)
+    is_object(resource) || return Any[McpTextContent("[invalid MCP resource]")]
+    text = get(resource, "text", nothing)
+    text isa AbstractString && return Any[McpTextContent(text)]
+    blob = get(resource, "blob", nothing)
+    mime = get(resource, "mimeType", nothing)
+    uri = get(resource, "uri", "")
+    if blob isa AbstractString && mime isa AbstractString && startswith(mime, "image/")
+        return Any[McpImageContent(String(blob), String(mime))]
+    end
+    if blob isa AbstractString
+        data = base64decode(blob)
+        if _mcp_text_mime(mime)
+            return Any[McpTextContent(String(data))]
+        end
+        kind = string(mime === nothing ? "unknown type" : mime, ", ", _mcp_format_size(sizeof(data)))
+        if options.save_output === nothing
+            return Any[McpTextContent("[Binary resource $(uri) ($(kind)) omitted]")]
+        end
+        try
+            path = options.save_output(data, _mcp_extension(uri))
+            return Any[McpTextContent("[Binary resource $(uri) ($(kind)) saved to $(path)]")]
+        catch err
+            return Any[McpTextContent("[Binary resource $(uri) ($(kind)) could not be saved: $(sprint(showerror, err))]")]
+        end
+    end
+    return Any[McpTextContent("[binary resource $(uri) ($(mime === nothing ? "unknown type" : mime)) omitted]")]
+end
+
+function _mcp_block_content(server::AbstractString, block, options::McpModelContentOptions)
+    is_object(block) || return Any[McpTextContent("[invalid MCP content block]")]
+    typ = get(block, "type", nothing)
+    if typ == "resource_link"
+        title = get(block, "title", nothing)
+        title === nothing && (title = get(block, "name", "resource"))
+        details = String[]
+        mime = get(block, "mimeType", nothing)
+        mime isa AbstractString && push!(details, mime)
+        size = get(block, "size", nothing)
+        size isa Integer && push!(details, _mcp_format_size(size))
+        description = get(block, "description", nothing)
+        desc = description isa AbstractString ? ": $(description)" : ""
+        read = options.read_resource_tool === nothing ? "" :
+            ". Read it with $(options.read_resource_tool) (server \"$(server)\")"
+        detail = isempty(details) ? "" : " ($(join(details, ", ")))"
+        return Any[McpTextContent("[Resource $(get(block, "uri", "")) \"$(title)\"$(detail)$(desc)$(read)]")]
+    elseif typ == "resource"
+        return _mcp_resource_content(server, get(block, "resource", nothing), options)
+    end
+    return Any[_block_to_llm(block)]
+end
+
+"""
+    to_mcp_model_content(server, result; save_output=nothing, read_resource_tool=nothing)
+
+Convert a `tools/call` result to model-facing content, saving non-text binary
+resources through `save_output(data, extension)` and naming resource links with
+`read_resource_tool`.
+"""
+function to_mcp_model_content(server::AbstractString, result;
+                              save_output=nothing, read_resource_tool=nothing)
+    options = McpModelContentOptions(; save_output=save_output,
+                                     read_resource_tool=read_resource_tool)
+    is_object(result) || return Any[McpTextContent("[invalid MCP tool result]")]
+    content = get(result, "content", nothing)
+    content isa AbstractVector || return to_llm_content(result)
+    isempty(content) && return to_llm_content(result)
+    blocks = Any[]
+    for block in content
+        append!(blocks, _mcp_block_content(String(server), block, options))
+    end
+    return blocks
+end
+
+const _MCP_SCHEMA_DATA_KEYS = Set(["const", "enum", "default", "examples"])
+const _MCP_SCHEMA_MAP_KEYS = Set(["properties", "patternProperties", "dependentSchemas",
+                                   "dependencies", "\$defs", "definitions"])
+
+function _relocate_mcp_schema(schema, pointer::AbstractString)
+    if schema isa AbstractVector
+        return Any[_relocate_mcp_schema(item, pointer) for item in schema]
+    elseif !(schema isa AbstractDict)
+        return schema
+    end
+    out = Dict{String,Any}()
+    for (key, value) in schema
+        if key == "\$ref" && value isa AbstractString &&
+           (value == "#" || startswith(value, "#/"))
+            out[key] = pointer * value[2:end]
+        elseif key in _MCP_SCHEMA_DATA_KEYS
+            out[key] = value
+        elseif key in _MCP_SCHEMA_MAP_KEYS && value isa AbstractDict
+            out[key] = Dict{String,Any}(String(name) => _relocate_mcp_schema(sub, pointer)
+                                        for (name, sub) in value)
+        else
+            out[key] = _relocate_mcp_schema(value, pointer)
+        end
+    end
+    return out
+end
+
+"""
+    create_mcp_result_schema(output_schema) -> Dict{String,Any}
+
+The output schema of an MCP tool: the whole `CallToolResult`, with the tool's
+own output schema as `structuredContent` and local `\$ref` values relocated.
+"""
+function create_mcp_result_schema(output_schema=nothing)
+    structured = output_schema isa AbstractDict ?
+        _relocate_mcp_schema(output_schema, "#/properties/structuredContent") :
+        Dict{String,Any}()
+    return Dict{String,Any}(
+        "type" => "object",
+        "properties" => Dict{String,Any}(
+            "content" => Dict{String,Any}(
+                "type" => "array",
+                "items" => Dict{String,Any}(
+                    "type" => "object",
+                    "properties" => Dict{String,Any}(
+                        "type" => Dict{String,Any}("enum" => Any["text", "image", "audio", "resource_link", "resource"]),
+                        "text" => Dict{String,Any}("type" => "string"),
+                        "data" => Dict{String,Any}("type" => "string"),
+                        "mimeType" => Dict{String,Any}("type" => "string"),
+                    ),
+                    "required" => Any["type"],
+                    "additionalProperties" => true,
+                ),
+            ),
+            "structuredContent" => structured,
+            "isError" => Dict{String,Any}("type" => "boolean"),
+        ),
+        "required" => Any["content"],
+        "additionalProperties" => true,
+    )
+end

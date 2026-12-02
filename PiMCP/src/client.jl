@@ -5,7 +5,7 @@ const MAX_LIST_PAGES = 1_000
 
 Base.@kwdef struct McpClientOptions
     name::String = "pikit"
-    version::String = "0.2.0"
+    version::String = "0.3.0"
     title::Union{Nothing,String} = nothing
     capabilities::Dict{String,Any} = Dict{String,Any}()
     protocol_version::String = LATEST_PROTOCOL_VERSION

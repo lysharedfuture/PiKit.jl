@@ -80,6 +80,10 @@
 | 2 | 2D | 2D-04 | 遥测显式上下文与脱敏 |
 | 2 | 2D | 2D-05 | Skills 发现、来源与 prompt 注入 |
 | 2 | 2D | 2D-06 | MCP 完整客户端：OAuth、resources、prompts |
+| 2 | 2E | 2E-01 | 上游 1.6.1 strict/retry/provider 行为同步 |
+| 2 | 2E | 2E-02 | MCP result/model content helper 与传输修复 |
+| 2 | 2E | 2E-03 | coding 工具路径、输出与会话兼容 |
+| 2 | 2E | 2E-04 | durable 1.6.1 core subset 边界 |
 
 Phase 3 登记表（启动前必须补入主题与 ID）：
 

@@ -56,3 +56,23 @@ end
     blocked = [ev for ev in evs3 if ev isa AC.MessageEndEvent && ev.message isa AI.ToolResultMessage]
     @test !isempty(blocked) && blocked[1].message.is_error
 end
+
+@testset "abort preserves tool results" begin
+    token = AI.AbortToken()
+    calls = [AI.ToolCall("a", "t", Dict{String,Any}()), AI.ToolCall("b", "t", Dict{String,Any}())]
+    AI.set_responses!([AI.faux_assistant_message(AI.AbstractContent[calls...]; stop_reason="toolUse")])
+    executed = String[]
+    tool = AC.Tool("t", "", Dict{String,Any}("type" => "object"),
+                   (id, args, sig, upd) -> (push!(executed, id); AC.ToolResult([AI.TextContent("ran")])))
+    ctx = AC.AgentContext(AI.AbstractMessage[AI.SystemMessage("")], [tool])
+    config = AC.AgentLoopConfig(model=AI.find_model("faux/faux-1"), stream_fn=AI.stream,
+        before_tool_call=(c, sig) -> (AI.abort!(token); nothing))
+    events = Any[]
+    AC.run_agent_loop(AI.AbstractMessage[AI.UserMessage("go")], ctx, config, token,
+                      ev -> push!(events, ev))
+    results = [ev.message for ev in events if ev isa AC.MessageEndEvent &&
+               ev.message isa AI.ToolResultMessage]
+    @test isempty(executed)
+    @test length(results) == 2
+    @test all(r -> r.is_error && occursin("aborted", r.content[1].text), results)
+end

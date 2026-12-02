@@ -1,6 +1,6 @@
 # PiKit.jl 路线图 / Roadmap
 
-> 起始上游基线：`earendil-works/pi` @ `06aa6563e4d51d6df5de6c9664c3a868f3f5bb2a`（2026-11-04），`pi-ai` / `pi-agent-core` / `pi-coding-agent` 当时报告 1.5.0；当前验证基线、能力矩阵与同步记录见 `docs/src/upstream-compat.md`。
+> 起始上游基线：`earendil-works/pi` `1.6.1` snapshot（2026-11-25）；当前验证基线、能力矩阵与同步记录见 `docs/src/upstream-compat.md`。`PiDurable 0.3.0` 明确为 1.6.1 core subset，不是完整 durable。
 > 项目级功能路线图。细粒度状态由 spec-superflow 的 `changes/<name>/` 维护；规范性需求在 `specs/<capability>/spec.md`，增量需求在 `changes/<name>/specs/`；文档、发布 tag、注册与日志纪律见 `.omp/RULES.md`；开发过程（含 Julia 改进记录）见 `specs/development-process/spec.md`。
 > 本文件只维护功能级条目、change 关联、跨期契约、风险与决策；不复制 `tasks.md` 的子任务状态。
 

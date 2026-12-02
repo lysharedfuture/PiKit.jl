@@ -94,3 +94,37 @@ end
     @test AI.find_model("gemini-2.5-flash"; type="chat") !== nothing
     @test AI.find_model("gemini-2.5-flash"; type="classifier") === nothing
 end
+
+@testset "pi-decision" begin
+    body = AI.json_write(Dict(
+        "answers" => Dict(
+            "pick" => Dict("type" => "choice", "choice" => "a",
+                           "probabilities" => Dict("a" => 0.8, "b" => 0.2)),
+            "ok" => Dict("type" => "predicate", "probability" => 0.9),
+        ),
+        "responseId" => "gen-1",
+        "usage" => Dict("input" => 3, "output" => 1,
+                        "cost" => Dict("total" => 0.01, "totalFromProvider" => true)),
+    ))
+    mock = start_mock_server(body=body, headers=["content-type" => "application/json"])
+    try
+        model = AI.Model("decision", "Decision", "pi-decision", "radius",
+                         "http://127.0.0.1:$(mock.port)"; type="classifier")
+        ctx = AI.ClassifierContext(Dict("value" => 1);
+            questions=Dict(
+                "pick" => AI.ClassifierQuestion("pick"; criteria=Dict("a" => "", "b" => "")),
+                "ok" => AI.ClassifierQuestion("ok"; type="bool", instructions="ok?")))
+        out = AI.classify(model, ctx, AI.StreamOptions(api_key="sk"; session_id="s1"))
+        @test out.stop_reason == "stop"
+        @test out.response_id == "gen-1"
+        @test out.answers["pick"].label == "a"
+        @test out.usage.cost.total == 0.01
+        @test out.usage.cost.total_from_provider === true
+        req = request_json(mock)
+        @test req["model"] == "decision"
+        @test req["options"]["sessionId"] == "s1"
+        @test req["context"]["state"]["value"] == 1
+    finally
+        stop_mock_server!(mock)
+    end
+end

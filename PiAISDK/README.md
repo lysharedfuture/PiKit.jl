@@ -1,5 +1,7 @@
 # PiAISDK
 
+Upstream baseline: `pi-ai 1.6.1`; package version `0.3.0`.
+
 The AI layer of PiKit: message and content types, the JSON codec, Server-Sent
 Events and streaming event streams, the model catalog, credential resolution,
 retry/overflow classification, and the `openai-completions`,

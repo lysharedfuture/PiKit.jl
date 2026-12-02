@@ -68,3 +68,23 @@
             AI.grammar_sampling(openai_regex = raw"^[0-9]+$")))
     @test_throws ArgumentError body_for(grammar_model, [bad_grammar])
 end
+
+@testset "google strict tools" begin
+    schema = Dict{String,Any}("type" => "object",
+        "properties" => Dict{String,Any}("path" => Dict{String,Any}("type" => "string")))
+    t = Dict{String,Any}("name" => "read", "description" => "read",
+        "parameters" => schema,
+        "constrained_sampling" => AI.constrained_sampling_json(AI.json_schema_sampling(:prefer)))
+    model = AI.Model("vendor-gemini-4-argon", "Gemini", "google-generative-ai", "google",
+                     "http://127.0.0.1:1"; context_window=128_000, max_tokens=1024)
+    ctx = AI.LLMContext(AI.AbstractMessage[AI.SystemMessage(""; tools_added=[t])])
+    body = AI.build_google_body(model, ctx, AI.StreamOptions())
+    @test body["toolConfig"]["functionCallingConfig"]["mode"] == "VALIDATED"
+    @test body["tools"][1]["functionDeclarations"][1]["parameters"]["additionalProperties"] === false
+
+    disabled = AI.Model("vendor-gemini-4-argon", "Gemini", "google-generative-ai", "google",
+                        "http://127.0.0.1:1"; context_window=128_000, max_tokens=1024,
+                        compat=Dict{String,Any}("supportsStrictMode" => false))
+    body2 = AI.build_google_body(disabled, ctx, AI.StreamOptions())
+    @test !haskey(body2, "toolConfig")
+end

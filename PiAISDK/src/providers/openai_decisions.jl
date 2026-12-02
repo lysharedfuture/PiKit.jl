@@ -148,5 +148,7 @@ function _classify_decisions(model::Model, ctx::ClassifierContext, opts::StreamO
         usage.total_tokens = Int(get(u, "total_tokens", usage.input + usage.output))
         apply_cost!(usage, model.cost)
     end
-    return ClassifierResult(answers, usage, "stop", nothing)
+    response_id = get(parsed, "responseId", nothing)
+    return ClassifierResult(answers, usage, "stop", nothing,
+                            response_id isa AbstractString ? String(response_id) : nothing)
 end

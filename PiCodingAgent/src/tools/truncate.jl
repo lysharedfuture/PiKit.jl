@@ -50,6 +50,8 @@ struct TruncationResult
     max_bytes::Int
 end
 
+is_blank_line(line::AbstractString) = isempty(strip(line))
+
 function split_lines_for_counting(content::String)
     isempty(content) && return String[]
     lines = split(content, '\n')
@@ -174,11 +176,15 @@ function truncate_tail(content::String; max_lines=DEFAULT_MAX_LINES, max_bytes=D
         line_bytes = sizeof(line) + (isempty(out) ? 0 : 1)
         if output_bytes + line_bytes > max_bytes
             truncated_by = "bytes"
-            if isempty(out)
-                partial = _truncate_from_end(line, max_bytes)
-                pushfirst!(out, partial)
-                output_bytes = sizeof(partial)
-                last_line_partial = true
+            only_blanks_retained = all(is_blank_line, out)
+            if (isempty(out) || only_blanks_retained) && !is_blank_line(line)
+                remaining = max_bytes - output_bytes - (isempty(out) ? 0 : 1)
+                if remaining > 0
+                    partial = _truncate_from_end(line, remaining)
+                    pushfirst!(out, partial)
+                    output_bytes += sizeof(partial)
+                    last_line_partial = true
+                end
             end
             break
         end

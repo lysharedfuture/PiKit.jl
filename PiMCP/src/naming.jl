@@ -34,3 +34,10 @@ function normalize_mcp_input_schema(schema)
     haskey(out, "properties") || (out["properties"] = Dict{String,Any}())
     return out
 end
+
+"""One-line server summary: configured description's first line, else initialize instructions' first line."""
+function mcp_server_summary(description, instructions)
+    text = description isa AbstractString && !isempty(strip(description)) ? description :
+           (instructions isa AbstractString ? instructions : "")
+    return strip(first(split(text, '\n')))
+end

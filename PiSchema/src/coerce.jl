@@ -28,13 +28,36 @@ function _deref(validator::Validator, schema)
     return ok ? target : schema
 end
 
+function _allows_undefined(schema)
+    schema === true && return true
+    schema isa AbstractDict || return false
+    "undefined" in _schema_types(schema) && return true
+    get(schema, "const", nothing) === missing && haskey(schema, "const") && return true
+    enum = get(schema, "enum", nothing)
+    enum isa AbstractVector && any(value -> value === missing, enum) && return true
+    anyof = get(schema, "anyOf", nothing)
+    anyof isa AbstractVector && any(_allows_undefined, anyof) && return true
+    return false
+end
+
 function _coerce_value(validator::Validator, schema, value)
     schema = _deref(validator, schema)
     schema isa AbstractDict || return value
     types = _schema_types(schema)
 
+    if value === missing
+        return missing
+    end
+
     if _json_string(value)
         text = String(value)
+        if "bigint" in types
+            parsed = tryparse(BigInt, text)
+            parsed !== nothing && return parsed
+        end
+        if "undefined" in types && lowercase(text) in ("undefined", "null")
+            return missing
+        end
         if "integer" in types && !("number" in types)
             parsed = tryparse(Int, text)
             parsed !== nothing && return parsed
@@ -56,6 +79,13 @@ function _coerce_value(validator::Validator, schema, value)
         end
     end
 
+    if _json_number(value) && "bigint" in types && isinteger(value)
+        return BigInt(value)
+    end
+    if value === nothing && "undefined" in types
+        return missing
+    end
+
     if _json_object(value)
         properties = get(schema, "properties", Dict{String,Any}())
         required = Set(String[String(name) for name in get(schema, "required", String[])])
@@ -65,6 +95,8 @@ function _coerce_value(validator::Validator, schema, value)
                 haskey(output, name) || continue
                 coerced = _coerce_value(validator, subschema, output[name])
                 if coerced === nothing && !(name in required) && !_allows_null(subschema)
+                    delete!(output, name)
+                elseif coerced === missing && !(name in required)
                     delete!(output, name)
                 else
                     output[name] = coerced

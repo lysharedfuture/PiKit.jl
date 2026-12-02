@@ -160,8 +160,24 @@ function mcp_sign_in(settings::AbstractDict, name::AbstractString;
                                          expected_state=auth.state)
 end
 
-function _mcp_tool_result(s::AgentSession, result)
-    blocks = PiMCP.to_llm_content(result)
+function _mcp_tool_result(s::AgentSession, server::String, result)
+    blocks = PiMCP.to_mcp_model_content(server, result;
+        save_output=(data, ext) -> begin
+            dir = joinpath(s.agent_dir, "mcp-output")
+            mkpath(dir)
+            try
+                chmod(dir, 0o700)
+            catch err
+                @debug "unable to set MCP output dir mode" _group=LOG_TAG exception=(err, catch_backtrace())
+            end
+            path = joinpath(dir, string(uuid4()) * ext)
+            open(path, "w") do io
+                write(io, data)
+            end
+            chmod(path, 0o600)
+            return path
+        end,
+        read_resource_tool="read_mcp_resource")
     limited = PiMCP.limit_mcp_content(blocks; save_output=(data, ext) -> begin
         dir = joinpath(s.agent_dir, "mcp-output")
         mkpath(dir)
@@ -212,7 +228,7 @@ function _mcp_tool(s::AgentSession, server::String, client::PiMCP.McpClient,
             options = PiMCP.McpRequestOptions(timeout_ms=timeout_ms, signal=signal,
                                               on_progress=progress)
             result = PiMCP.call_tool(client, remote_name; arguments=args, options=options)
-            return _mcp_tool_result(s, result)
+            return _mcp_tool_result(s, server, result)
         end;
         label="MCP $(server)/$(remote_name)",
         output_schema=output_schema isa AbstractDict ? Dict{String,Any}(String(k) => v for (k, v) in output_schema) : nothing)
@@ -305,7 +321,7 @@ function attach_mcp!(s::AgentSession)
         get(cfg.config, "enabled", true) === false && continue
         timeout_s = get(cfg.config, "timeout", 30)
         timeout_ms = round(Int, timeout_s * 1000)
-        client = PiMCP.McpClient(PiMCP.McpClientOptions(name="pikit", version="0.2.0",
+        client = PiMCP.McpClient(PiMCP.McpClientOptions(name="pikit", version="0.3.0",
                                                          request_timeout_ms=timeout_ms))
         transport = nothing
         try

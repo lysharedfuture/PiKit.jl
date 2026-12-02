@@ -16,7 +16,7 @@ upstream authors.
 | [`PiTelemetry`](telemetry.md) | zero-dependency telemetry context, NOOP/in-memory spans, metrics, trace rendering | `pi-telemetry` |
 | [`PiAISDK`](sdk.md) | message/content types, event streams, SSE, JSON codec, schema validation, model catalog, credentials, retry, providers | `pi-ai` |
 | [`PiAgentCore`](agent-core.md) | agent loop, hooks, queues, abort, tool execution, event model | `pi-agent-core` |
-| [`PiDurable`](durable.md) | JSONL format-1 store, atomic commits, tasks, replay, deferred polling | `pi-durable` |
+| [`PiDurable`](durable.md) | upstream 1.6.1 core subset: JSONL store, atomic commits, tasks, replay, deferred polling | `pi-durable` |
 | [`PiMCP`](mcp.md) | MCP client: JSON-RPC, stdio/Pipe/HTTP transports, tools/resources/prompts, OAuth | `pi-mcp` |
 | [`PiCodingAgent`](coding-agent.md) | coding tools, session v3, compaction, system prompt, skills, MCP integration, `AgentSession` runtime | `pi-coding-agent` (library part) |
 | [`PiKit`](pikit.md) | CLI (`print`/`json`/`rpc`/`repl`), config, log sink, `PiKit.main` | `pi-coding-agent` (CLI part) |

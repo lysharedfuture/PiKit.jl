@@ -70,7 +70,7 @@ function parse_rpc_json(text::AbstractString)
 end
 
 function init_params(; protocol_version=LATEST_PROTOCOL_VERSION, capabilities=Dict{String,Any}(),
-                     name::AbstractString="pikit", version::AbstractString="0.2.0", title=nothing)
+                     name::AbstractString="pikit", version::AbstractString="0.3.0", title=nothing)
     client_info = Dict{String,Any}("name" => String(name), "version" => String(version))
     title === nothing || (client_info["title"] = String(title))
     return Dict{String,Any}(

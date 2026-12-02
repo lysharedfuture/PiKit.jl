@@ -20,6 +20,7 @@ include("credentials.jl")
 include("auth/store.jl")
 include("auth/oauth.jl")
 include("retry.jl")
+include("cache_warming.jl")
 include("overflow.jl")
 include("providers/common.jl")
 include("providers/http_utils.jl")
@@ -32,6 +33,7 @@ include("providers/mistral.jl")
 include("providers/bedrock.jl")
 include("providers/openrouter_images.jl")
 include("providers/openai_decisions.jl")
+include("providers/pi_decision.jl")
 include("providers/llama_cpp_classify.jl")
 include("providers/classify.jl")
 include("providers/faux.jl")
@@ -61,7 +63,11 @@ export AbstractContent, TextContent, ImageContent, ThinkingContent, ToolCall,
        faux_last_context, faux_last_model, load_faux_responses,
        register_faux_provider!, EMPTY_USAGE, THINKING_LEVELS, STOP_REASONS, time_millis,
        plain, sleep_abortable, ClassifierQuestion, ClassifierContext, ClassifierAnswer,
-       ClassifierResult, generate_image, classify
+       ClassifierResult, generate_image, classify,
+       CACHE_WARMING_MAX_AGE_MS, CACHE_WARMING_MAX_IDLE_AGE_MS,
+       CACHE_WARMING_MINIMUM_EXPECTED_SAVINGS, CACHE_WARMING_IDLE_CONTINUATION_PROBABILITY,
+       get_cache_warming_delay_ms, get_prompt_cache_ttl_ms, is_cache_warming_replayable,
+       get_cache_warming_request_options, evaluate_cache_warming
 
 function __init__()
     register_provider!("openai-completions", stream_openai)

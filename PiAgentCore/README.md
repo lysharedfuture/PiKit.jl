@@ -1,5 +1,7 @@
 # PiAgentCore
 
+Upstream baseline: `pi-agent-core 1.6.1`; package version `0.3.0`.
+
 Agent loop layer of [PiKit.jl](https://github.com/lysharedfuture/PiKit.jl), an
 unofficial Julia port of the `pi` agent stack. Not affiliated with the upstream
 authors; MIT licensed.

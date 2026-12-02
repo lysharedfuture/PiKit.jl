@@ -1,5 +1,7 @@
 # PiSchema.jl
 
+Upstream baseline: `pi-schema 1.6.1`; package version `0.3.0`.
+
 JSON Schema validation compiled into reusable validators. No `eval`, no runtime
 dependencies: drafts 2020-12 and 7, `$ref`/`$anchor`/`$dynamicRef`, `unevaluated*`,
 formats, coercion, and the strict provider subset used by tool schemas.

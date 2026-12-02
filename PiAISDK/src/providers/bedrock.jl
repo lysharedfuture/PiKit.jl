@@ -565,12 +565,15 @@ function _bedrock_tool_config(model::Model, opts::StreamOptions, ctx::LLMContext
     disable = choice isa Symbol || choice isa AbstractString ? lowercase(String(choice)) == "none" : false
     (isempty(tools) || disable) && return nothing
     specs = Any[]
+    supports_strict = !has_exceeded_strict_tool_limits(opts.session_id)
     for tool in tools
-        parameters = get(tool, "parameters", Dict{String,Any}("type" => "object"))
-        push!(specs, Dict{String,Any}("toolSpec" => Dict{String,Any}(
+        parameters, strict = strict_tool_parameters(tool, model; supports_default=supports_strict)
+        spec = Dict{String,Any}(
             "name" => String(get(tool, "name", "")),
             "description" => String(get(tool, "description", "")),
-            "inputSchema" => Dict{String,Any}("json" => parameters))))
+            "inputSchema" => Dict{String,Any}("json" => parameters))
+        strict === true && (spec["strict"] = true)
+        push!(specs, Dict{String,Any}("toolSpec" => spec))
     end
     cache_point === nothing || push!(specs, cache_point)
     config = Dict{String,Any}("tools" => specs)
@@ -921,6 +924,9 @@ function stream_bedrock(model::Model, ctx::LLMContext, opts::StreamOptions)
             elseif outcome[1] === :http_error
                 status, body_text, resp_headers = outcome[2], outcome[3], outcome[4]
                 last_error = "HTTP $(status): $(body_text)"
+                if status == 400 && is_strict_tool_limit_error(body_text)
+                    mark_strict_tool_limits_exceeded(opts.session_id)
+                end
                 if should_provider_retry(status) && attempt <= max_retries && !started[]
                     wait_ms = something(retry_after_ms(resp_headers; cap_ms=opts.max_retry_delay_ms),
                                         backoff_ms(attempt; cap_ms=opts.max_retry_delay_ms))

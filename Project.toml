@@ -1,7 +1,7 @@
 name = "PiKit"
 uuid = "31a94650-92d9-47a7-b751-fcb2edf0c25a"
 authors = ["PiKit contributors"]
-version = "0.2.0"
+version = "0.3.0"
 
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
@@ -21,13 +21,13 @@ PiDurable = {path = "PiDurable"}
 PiTelemetry = {path = "PiTelemetry"}
 
 [compat]
-PiAISDK = "0.2"
-PiAgentCore = "0.2"
-PiCodingAgent = "0.2"
-PiDurable = "0.2"
-PiTelemetry = "0.2"
-PiMCP = "0.2"
-PiSchema = "0.2"
+PiAISDK = "0.3"
+PiAgentCore = "0.3"
+PiCodingAgent = "0.3"
+PiDurable = "0.3"
+PiTelemetry = "0.3"
+PiMCP = "0.3"
+PiSchema = "0.3"
 julia = "1.13"
 
 [extras]
