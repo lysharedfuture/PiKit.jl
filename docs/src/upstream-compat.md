@@ -63,16 +63,17 @@ package free of CLI symbols and puts them in `PiKit` (D6).
 | File-first logging with per-file tags | ported | `test/logging.jl`, `test/logging_audit.jl` |
 | Package boundaries and snapshot equality | ported | `scripts/check-package-boundaries.jl`, `scripts/snapshot-regression.jl` |
 
-## 2C smoke record (`2026-11-14`)
+## 2C smoke record
 
-Live provider smoke was **not executed**: this environment has no provider
-credentials and outbound provider calls are not permitted for the test run.
-Protocol coverage is instead asserted against request/stream snapshots in the
-test files listed above (mock HTTP server, zero network). A real smoke must be
-recorded here before release, one row per provider:
+DeepSeek official was executed once on `2026-12-02` with the credential injected
+only into the test process. Other providers remain unexecuted; their protocol
+coverage is asserted against request/stream snapshots (mock HTTP server, zero
+network). A real smoke must be recorded here before release, one row per
+provider:
 
 | Provider / model | Stop reason | Usage | Notes |
 |---|---|---|---|
+| DeepSeek official / `deepseek-chat` | `stop` | input 1190, cacheRead 1024, output 8, total 1198 | HTTP 200; server responded as `deepseek-flash`; `2026-12-02` |
 | OpenAI Responses / — | not run | — | needs `OPENAI_API_KEY` |
 | Azure Responses / — | not run | — | needs endpoint + key |
 | Google Generative AI / — | not run | — | needs `GEMINI_API_KEY` |
