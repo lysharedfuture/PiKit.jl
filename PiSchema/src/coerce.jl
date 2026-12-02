@@ -96,6 +96,8 @@ function _coerce_value(validator::Validator, schema, value)
                 coerced = _coerce_value(validator, subschema, output[name])
                 if coerced === nothing && !(name in required) && !_allows_null(subschema)
                     delete!(output, name)
+                elseif coerced === missing && !(name in required)
+                    delete!(output, name)
                 else
                     output[name] = coerced
                 end

@@ -30,7 +30,9 @@ Tools are created with [`create_tools`](@ref PiCodingAgent.create_tools) (or [`c
 downloaded at runtime. Sessions are JSONL files managed by
 [`create_session`](@ref PiCodingAgent.create_session), [`load_session`](@ref PiCodingAgent.load_session), [`fork_session`](@ref PiCodingAgent.fork_session), and
 [`build_context`](@ref PiCodingAgent.build_context); [`compact!`](@ref PiCodingAgent.compact!) summarizes older context when the
-window fills up.
+window fills up. Settings include `notices.*` for transcript notices and
+`cacheWarming` (`"idle"` by default); `read` reports unsupported images through
+`details.imageUnsupportedByModel` rather than persisting a model-specific warning.
 
 ## API reference
 

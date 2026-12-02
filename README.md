@@ -4,8 +4,8 @@
 [![codecov](https://codecov.io/gh/lysharedfuture/PiKit.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/lysharedfuture/PiKit.jl)
 
 Unofficial Julia port of the [pi](https://github.com/earendil-works/pi) agent
-stack (`pi-ai`, `pi-agent-core`, `pi-coding-agent`). The currently verified
-upstream baseline, capability matrix, known deviations, and sync procedure are
+stack (`pi-ai`, `pi-agent-core`, `pi-coding-agent`). The currently verified upstream
+`1.6.1` baseline, capability matrix, known deviations, and sync procedure are
 tracked in [`docs/src/upstream-compat.md`](docs/src/upstream-compat.md).
 API documentation (development version) lives at <https://lysharedfuture.github.io/PiKit.jl/dev/>.
 
@@ -23,7 +23,7 @@ Eight packages make up the stack, in dependency order:
 | `PiAISDK` | message/content types, SSE streams, providers, model catalog, credentials, retry/overflow, strict tools |
 | `PiAgentCore` | agent loop, hooks, queues, abort, event model |
 | `PiCodingAgent` | coding tools, session v3, compaction, system prompt, `AgentSession` runtime |
-| `PiDurable` | JSONL format-1 durable store, atomic commits, tasks, replay, deferred polling |
+| `PiDurable` | upstream 1.6.1 core-subset JSONL durable store, atomic commits, tasks, replay, deferred polling |
 | `PiMCP` | MCP client: JSON-RPC, stdio/Pipe/HTTP transports, tools/resources/prompts, OAuth |
 | `PiKit` | CLI (`print`/`json`/`rpc`/`repl`), config/trust, log sink, `PiKit.main` |
 
@@ -106,9 +106,9 @@ Anthropic OAuth requests use `Authorization: Bearer` plus the required
 - `--mode rpc`: line-delimited JSON commands/responses.
 - default on a TTY: line-oriented REPL with slash commands.
 
-## Compatibility scope (0.2)
+## Compatibility scope (0.3)
 
-`main` contains the 2B/2C/2D implementations. Verified on `main`:
+`main` contains the 2B/2C/2D implementations and the 2E upstream 1.6.1 sync. Verified on `main`:
 
 - AI message/content types, SSE/event streams, OpenAI-compatible /
   Anthropic / Responses / Azure / Google / Vertex / Bedrock / Mistral
@@ -128,7 +128,7 @@ Anthropic OAuth requests use `Authorization: Bearer` plus the required
 
 Still open or partially verified:
 
-- 0.2.0 General registration/tags for the new packages.
+- 0.3.0 General registration/tags for the new packages.
 - `PiDurable` interoperability with an upstream-generated store, document
   migrations, full generation/compaction tasks, and complete durable resume
   coverage.

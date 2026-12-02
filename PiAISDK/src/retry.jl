@@ -8,9 +8,12 @@ const NON_RETRYABLE_PATTERNS = [
 
 const RETRYABLE_PATTERNS = [
     r"overloaded"i, r"server_busy"i, r"rate.?limit"i, r"too many requests"i,
-    r"(?<!\d)(?:429|500|502|503|504|520|524)(?!\d)",
+    r"(?<!\d)(?:429|500|502|503|504|520|524|525)(?!\d)",
     r"service.?unavailable"i, r"provider.?returned.?error"i,
     r"stream disconnected"i, r"ended without"i, r"you can retry your request"i,
+    r"connection closed"i, r"ECONNRESET|EPIPE|ETIMEDOUT"i,
+    r"temporarily unavailable"i, r"ended the response before"i,
+    r"stopped before completing"i, r"provider reported a failure"i,
     r"ResourceExhausted", r"socket connection was closed"i,
 ]
 

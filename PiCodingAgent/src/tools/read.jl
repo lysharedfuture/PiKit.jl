@@ -94,14 +94,12 @@ function read_tool(cwd::String; supports_images::Bool=true,
             AbstractContent[TextContent("File not found: $(resolved)")]; is_error=true)
         mime = operations.detect_image_mime(resolved)
         if mime !== nothing
-            if !supports_images
-                return PiAgentCore.ToolResult(AbstractContent[TextContent(
-                    "[Current model does not support images. The image will be omitted from this request.]")])
-            end
             data = operations.read_file(resolved)
             encoded = Base64.base64encode(data)
             note = "Read image file [$(mime)]"
-            return PiAgentCore.ToolResult(AbstractContent[TextContent(note), ImageContent(encoded, mime)])
+            details = supports_images ? nothing : Dict{String,Any}("imageUnsupportedByModel" => true)
+            return PiAgentCore.ToolResult(AbstractContent[TextContent(note), ImageContent(encoded, mime)];
+                                          details=details)
         end
         content = read(resolved, String)
         all_lines = split(content, '\n')

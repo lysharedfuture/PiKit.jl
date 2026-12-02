@@ -103,6 +103,9 @@ const SETTING_DEFAULTS = Dict{String,Any}(
     "reserveTokens" => 16384,
     "keepRecentTokens" => 20000,
     "cacheRetention" => "short",
+    "cacheWarming" => "idle",
+    "notices" => Dict{String,Any}("cacheMisses" => false, "cacheWarming" => false,
+                                  "compactionCosts" => false, "reasoningDrops" => false),
     "defaultTools" => ["read", "bash", "edit", "write"],
 )
 
@@ -128,6 +131,16 @@ function load_settings(cwd::String; trusted::Bool=false, agent_dir=default_agent
         for (k, v) in source
             merged[String(k)] = v
         end
+    end
+    legacy = get(merged, "showCacheMissNotices", nothing)
+    if legacy isa Bool
+        notices = get(merged, "notices", nothing)
+        notices isa AbstractDict || (notices = Dict{String,Any}())
+        for key in ("cacheMisses", "cacheWarming", "compactionCosts", "reasoningDrops")
+            haskey(notices, key) || (notices[key] = legacy)
+        end
+        merged["notices"] = Dict{String,Any}(String(k) => v for (k, v) in notices)
+        delete!(merged, "showCacheMissNotices")
     end
     return merged
 end

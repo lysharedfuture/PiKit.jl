@@ -36,6 +36,18 @@
         @test occursin("a.txt", jll.content[1].text)
     end
 
+    mkdir(joinpath(td, "src"))
+    mkpath(joinpath(td, "pkg", "src"))
+    write(joinpath(td, "src", "one.ts"), "one")
+    write(joinpath(td, "pkg", "src", "two.ts"), "two")
+    anchored = ft.execute("id", Dict{String,Any}("pattern" => "src/*.ts"), nothing, nothing)
+    @test !anchored.is_error
+    @test occursin("src/one.ts", anchored.content[1].text)
+    @test !occursin("pkg/src/two.ts", anchored.content[1].text)
+    dotted = ft.execute("id", Dict{String,Any}("pattern" => "./src/*.ts"), nothing, nothing)
+    @test !dotted.is_error
+    @test occursin("src/one.ts", dotted.content[1].text)
+
     mkdir(joinpath(td, "dir"))
     write(joinpath(td, "z.txt"), "z")
     lt = CA.ls_tool(td)

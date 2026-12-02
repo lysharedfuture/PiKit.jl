@@ -13,12 +13,25 @@ export TelemetryContext, TelemetrySpan, SpanOptions, SpanLink, SpanStatus, Store
 abstract type TelemetryContext end
 abstract type TelemetrySpan end
 
+const _TELEMETRY_CLOCK_TOLERANCE_MS = 10.0
+const _telemetry_clock_anchor = Ref{Float64}(time() * 1000.0 - time_ns() / 1.0e6)
+
 """
     telemetry_now() -> Float64
 
-Wall-clock milliseconds since the epoch.
+Wall-clock milliseconds since the epoch, from a monotonic clock anchored to
+the wall clock at microsecond resolution.
 """
-telemetry_now() = time() * 1000.0
+function telemetry_now()
+    clock = time_ns() / 1.0e6
+    wall = time() * 1000.0
+    anchor = _telemetry_clock_anchor[]
+    if abs(anchor + clock - wall) > _TELEMETRY_CLOCK_TOLERANCE_MS
+        anchor = wall - clock
+        _telemetry_clock_anchor[] = anchor
+    end
+    return round((anchor + clock) * 1000.0) / 1000.0
+end
 
 """
     SpanLink(trace_id, span_id; attributes=Dict())
@@ -552,7 +565,7 @@ function _escape_text(text::AbstractString)
     output = IOBuffer()
     for character in text
         code = Int(character)
-        if code < 0x20 || code == 0x7f
+        if code < 0x20 || (0x7f <= code <= 0x9f)
             print(output, "\\u", uppercase(string(code, base = 16, pad = 4)))
         else
             print(output, character)

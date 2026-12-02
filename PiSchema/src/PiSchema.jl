@@ -1,7 +1,8 @@
 module PiSchema
 
-export Validator, ValidationError, compile, check, errors, coerce,
-       make_strict_json_schema, formats, UnsupportedSchemaError
+export Validator, ValidationError, compile, check, errors, coerce, parse,
+       make_strict_json_schema, formats, UnsupportedSchemaError,
+       bigint, undefined, unsafe, recursive, equal, validate
 
 """
     ValidationError(path, keyword, message)

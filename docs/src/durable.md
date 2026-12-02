@@ -1,10 +1,14 @@
 # PiDurable
 
-`PiDurable` is the durable execution layer of PiKit. It provides JSONL
-format-1 storage (`main.jsonl` plus task/document sidecars), atomic commits,
-immutable conversation entries and forks, request-idempotent submissions,
-document transactions, task checkpoints, tool replay policies, deferred
-polling and crash recovery.
+`PiDurable` is the durable execution layer of PiKit. It provides the upstream
+`pi-durable 1.6.1 core subset`: JSONL format-1 storage (`main.jsonl` plus
+task/document sidecars), atomic commits, immutable conversation entries and
+forks, request-idempotent submissions, document transactions, task checkpoints,
+tool replay policies, deferred polling and crash recovery.
+
+It is **not** full 1.6.1 durable parity. Excluded: signals, parks/gates, the
+tagged 1.6.x API reshape, `ConversationTranscript`/window/watch,
+`StoreStorage`, codemode, images, env and tool-search.
 
 ```julia
 using PiDurable

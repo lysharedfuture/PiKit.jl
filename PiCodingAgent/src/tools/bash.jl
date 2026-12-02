@@ -91,7 +91,7 @@ function default_bash_exec(command::String, cwd::String; on_data=nothing,
         end
     catch err
         close(out_io)
-        return (exit_code=1, output=sprint(showerror, err), timed_out=false, aborted=false, full_output_path=outfile)
+        return (exit_code=1, output=sprint(showerror, err), timed_out=false, aborted=false, full_output_path=outfile, full_output_error=nothing)
     end
     started = time()
     last_snapshot = 0.0
@@ -132,7 +132,7 @@ function default_bash_exec(command::String, cwd::String; on_data=nothing,
     end
     output = sanitize_binary_output(_read_if_exists(outfile))
     return (exit_code=exit_code, output=output, timed_out=timed_out, aborted=aborted,
-            full_output_path=outfile)
+            full_output_path=outfile, full_output_error=nothing)
 end
 
 """
@@ -143,21 +143,27 @@ end
 const DEFAULT_BASH_OPERATIONS = BashOperations(default_bash_exec)
 
 function format_bash_output(output::String, exit_code, trunc::TruncationResult, full_path,
-                            timed_out, timeout_seconds, aborted)
+                            timed_out, timeout_seconds, aborted; full_output_error=nothing)
     text = rstrip(output, '\n')
     details = nothing
     if trunc.truncated
         text = trunc.content
-        details = Dict{String,Any}("truncation" => _trunc_json(trunc), "fullOutputPath" => full_path)
+        details = Dict{String,Any}("truncation" => _trunc_json(trunc))
+        full_path === nothing || (details["fullOutputPath"] = full_path)
+        full_output_error === nothing || (details["fullOutputError"] = full_output_error)
         start_line = trunc.total_lines - trunc.output_lines + 1
         end_line = trunc.total_lines
+        where = full_path === nothing ?
+            (full_output_error === nothing ? "[Output truncated]" :
+             "[Output truncated. Could not save the full output: $(full_output_error)]") :
+            "[Full output: $(full_path)]"
         if trunc.last_line_partial
             last_line_size = format_size(sizeof(last(split_lines_for_counting(output))))
-            text *= "\n\n[Showing last $(format_size(trunc.output_bytes)) of line $(end_line) (line is $(last_line_size)). Full output: $(full_path)]"
+            text *= "\n\n[Showing last $(format_size(trunc.output_bytes)) of line $(end_line) (line is $(last_line_size)). $(where)]"
         elseif trunc.truncated_by == "lines"
-            text *= "\n\n[Showing lines $(start_line)-$(end_line) of $(trunc.total_lines). Full output: $(full_path)]"
+            text *= "\n\n[Showing lines $(start_line)-$(end_line) of $(trunc.total_lines). $(where)]"
         else
-            text *= "\n\n[Showing lines $(start_line)-$(end_line) of $(trunc.total_lines) ($(format_size(DEFAULT_MAX_BYTES)) limit). Full output: $(full_path)]"
+            text *= "\n\n[Showing lines $(start_line)-$(end_line) of $(trunc.total_lines) ($(format_size(DEFAULT_MAX_BYTES)) limit). $(where)]"
         end
     end
     isempty(text) && (text = "(no output)")
@@ -218,16 +224,21 @@ function bash_tool(cwd::String; operations::BashOperations=DEFAULT_BASH_OPERATIO
             return PiAgentCore.ToolResult(AbstractContent[TextContent(sprint(showerror, err))]; is_error=true)
         end
         trunc = truncate_tail(result.output)
+        full_output_error = hasproperty(result, :full_output_error) ? result.full_output_error : nothing
         formatted = format_bash_output(result.output, result.exit_code, trunc,
                                        result.full_output_path, result.timed_out,
-                                       timeout_seconds, result.aborted)
+                                       timeout_seconds, result.aborted;
+                                       full_output_error=full_output_error)
         structured = Dict{String,Any}(
             "output" => result.output,
             "truncated" => trunc.truncated,
             "exit_code" => result.exit_code,
             "wall_time_seconds" => 0.0,
         )
-        trunc.truncated && (structured["full_output_path"] = result.full_output_path)
+        if trunc.truncated
+            result.full_output_path === nothing || (structured["full_output_path"] = result.full_output_path)
+            full_output_error === nothing || (structured["full_output_error"] = full_output_error)
+        end
         return PiAgentCore.ToolResult(AbstractContent[TextContent(formatted.text)];
             details=formatted.details, structured_content=structured, is_error=formatted.is_error)
     end

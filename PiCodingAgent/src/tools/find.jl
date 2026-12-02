@@ -3,7 +3,7 @@ const LOG_TAG = "coding_tools_find"
 const FIND_SCHEMA = Dict{String,Any}(
     "type" => "object",
     "properties" => Dict{String,Any}(
-        "pattern" => Dict{String,Any}("type" => "string", "description" => "Glob pattern to match files, e.g. '*.ts', '**/*.json', or 'src/**/*.spec.ts'"),
+        "pattern" => Dict{String,Any}("type" => "string", "description" => "Glob pattern relative to the search directory, e.g. 'src/**/*.ts'. Without '/', e.g. '*.ts', it matches file names at any depth"),
         "path" => Dict{String,Any}("type" => "string", "description" => "Directory to search in (default: current directory)"),
         "limit" => Dict{String,Any}("type" => "number", "description" => "Maximum number of results (default: 1000)"),
     ),
@@ -39,16 +39,22 @@ function fd_glob(pattern::String, search_path::String, limit::Int)
     args = String["--glob", "--color=never", "--hidden"]
     _inside_git_repo(search_path) || push!(args, "--no-require-git")
     append!(args, ["--max-results", string(max(limit, 1))])
-    effective_pattern = pattern
-    if occursin('/', pattern)
+    effective_pattern = replace(pattern, r"^(?:\./)+" => "")
+    is_path_pattern = occursin('/', effective_pattern)
+    target = "."
+    if is_path_pattern
         push!(args, "--full-path")
-        if !startswith(pattern, "/") && !startswith(pattern, "**/") && pattern != "**"
-            effective_pattern = "**/" * pattern
+        if !isabspath(effective_pattern)
+            effective_pattern = rstrip(search_path, '/') * "/" * effective_pattern
         end
-        Sys.iswindows() && (effective_pattern = replace(effective_pattern, "/" => "[/\\\\]"))
+        target = search_path
     end
-    append!(args, ["--", effective_pattern, search_path])
-    captured = run_capture(`$(fd_jll.fd_executable()) $(args)`)
+    append!(args, ["--", effective_pattern, target])
+    fd = fd_jll.fd_executable()
+    command = is_path_pattern ?
+        Cmd(Cmd(vcat(String[String(x) for x in fd.exec], args))) :
+        Cmd(Cmd(vcat(String[String(x) for x in fd.exec], args)); dir = search_path)
+    captured = run_capture(command)
     if captured.exit_code != 0
         isempty(strip(captured.stderr)) && return String[]
         throw(ErrorException(strip(captured.stderr)))

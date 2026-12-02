@@ -119,10 +119,13 @@ function build_anthropic_body(model::Model, ctx::LLMContext, opts::StreamOptions
     tools = current_tools(ctx.messages)
     if !isempty(tools)
         t = Any[]
+        supports_strict = !has_exceeded_strict_tool_limits(opts.session_id)
         for (i, tool) in enumerate(tools)
+            parameters, strict = strict_tool_parameters(tool, model; supports_default=supports_strict)
             d = Dict{String,Any}("name" => String(get(tool, "name", "")),
                                  "description" => String(get(tool, "description", "")),
-                                 "input_schema" => get(tool, "parameters", Dict{String,Any}("type" => "object")))
+                                 "input_schema" => parameters)
+            strict === true && (d["strict"] = true)
             i == length(tools) && cache !== nothing && (d["cache_control"] = cache)
             push!(t, d)
         end
@@ -337,6 +340,9 @@ function stream_anthropic(model::Model, ctx::LLMContext, opts::StreamOptions)
             elseif outcome[1] === :http_error
                 status, body_text, resp_headers = outcome[2], outcome[3], outcome[4]
                 last_error = "HTTP $(status): $(body_text)"
+                if status == 400 && is_strict_tool_limit_error(body_text)
+                    mark_strict_tool_limits_exceeded(opts.session_id)
+                end
                 if should_provider_retry(status) && attempt <= max_retries
                     wait_ms = something(retry_after_ms(resp_headers; cap_ms=opts.max_retry_delay_ms),
                                         backoff_ms(attempt; cap_ms=opts.max_retry_delay_ms))

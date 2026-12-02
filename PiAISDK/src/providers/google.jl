@@ -273,6 +273,13 @@ function _google_thinking_config(model::Model, opts::StreamOptions)
     return config
 end
 
+function _google_supports_strict(model::Model)
+    configured = get(model.compat, "supportsStrictMode", nothing)
+    configured === nothing || return configured === true
+    m = match(r"gemini[-_/]?(\d+)", lowercase(model.id))
+    return m !== nothing && parse(Int, m.captures[1]) >= 3
+end
+
 function build_google_body(model::Model, ctx::LLMContext, opts::StreamOptions)
     contents, system = _google_contents(model, ctx.messages)
     body = Dict{String,Any}("contents" => contents)
@@ -290,15 +297,24 @@ function build_google_body(model::Model, ctx::LLMContext, opts::StreamOptions)
     tools = current_tools(ctx.messages)
     if !isempty(tools)
         declarations = Any[]
+        any_strict = false
+        supports_strict = _google_supports_strict(model)
         for t in tools
             d = tool_declaration_json(t)
+            parameters, strict = strict_tool_parameters(t, model; supports_default=supports_strict)
+            strict === true && (any_strict = true)
             push!(declarations, Dict{String,Any}(
                 "name" => get(d, "name", ""),
                 "description" => get(d, "description", ""),
-                "parameters" => get(d, "parameters", Dict{String,Any}("type" => "object"))))
+                "parameters" => parameters))
         end
         body["tools"] = Any[Dict{String,Any}("functionDeclarations" => declarations)]
-        mode = _google_tool_mode(_google_tool_choice(model, opts))
+        choice = _google_tool_choice(model, opts)
+        mode = _google_tool_mode(choice)
+        if any_strict && !(choice isa Symbol || choice isa AbstractString ?
+                           lowercase(String(choice)) in ("none", "any") : false)
+            mode = "VALIDATED"
+        end
         mode === nothing || (body["toolConfig"] = Dict{String,Any}(
             "functionCallingConfig" => Dict{String,Any}("mode" => mode)))
     end
