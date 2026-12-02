@@ -1,5 +1,7 @@
 # PiTelemetry.jl
 
+Upstream baseline: `pi-telemetry 1.6.1`; package version `0.3.0`.
+
 Vendor-neutral telemetry contracts: explicit span contexts, a no-op default, a
 process-local in-memory implementation, metrics, propagation, span links,
 serializable schemas, and `render_trace`. No exporter and no file backend.

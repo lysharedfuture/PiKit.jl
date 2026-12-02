@@ -1,5 +1,7 @@
 # PiMCP
 
+Upstream baseline: `pi-mcp 1.6.1`; package version `0.3.0`.
+
 Independent Model Context Protocol client for Julia: JSON-RPC 2.0, stdio,
 Pipe and Streamable HTTP transports, tools/resources/prompts, content
 conversion, output limits, naming/config helpers, and client OAuth.

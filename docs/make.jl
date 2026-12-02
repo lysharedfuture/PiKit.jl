@@ -27,6 +27,7 @@ makedocs(
         "Sessions" => "sessions.md",
         "Upstream compatibility" => "upstream-compat.md",
         "Release 0.2.0 materials" => "release-0.2.0.md",
+        "Release 0.3.0 materials" => "release-0.3.0.md",
         "Julia improvements" => "julia-improvements.md",
     ],
     checkdocs = :exports,

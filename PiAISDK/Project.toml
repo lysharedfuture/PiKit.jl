@@ -1,7 +1,7 @@
 name = "PiAISDK"
 uuid = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 authors = ["PiKit contributors"]
-version = "0.2.0"
+version = "0.3.0"
 
 [deps]
 Base64 = "2a0f44e3-6c83-55bd-87e4-b1978d98bd5f"
@@ -18,8 +18,8 @@ Sockets = "6462fe0b-24de-5631-8697-dd941f90decc"
 
 [compat]
 OpenSSL = "1"
-PiSchema = "0.2"
-PiTelemetry = "0.2"
+PiSchema = "0.3"
+PiTelemetry = "0.3"
 HTTP = "1.10"
 JSON = "1.13"
 julia = "1.13"

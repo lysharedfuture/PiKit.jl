@@ -861,14 +861,19 @@ function ClassifierAnswer(name, type, label; score=nothing, confidence=0.0,
 end
 
 """
-    ClassifierResult(answers, usage, stop_reason; error_message=nothing)
+    ClassifierResult(answers, usage, stop_reason; error_message=nothing,
+                     response_id=nothing)
 
 Result of [`classify`](@ref): answers keyed by question name, token usage, the
-terminal `stop_reason` and an optional error message.
+terminal `stop_reason`, optional error message, and optional provider response
+identifier.
 """
 struct ClassifierResult
     answers::Dict{String,ClassifierAnswer}
     usage::Usage
     stop_reason::String
     error_message::Union{Nothing,String}
+    response_id::Union{Nothing,String}
 end
+ClassifierResult(answers, usage, stop_reason, error_message) =
+    ClassifierResult(answers, usage, stop_reason, error_message, nothing)

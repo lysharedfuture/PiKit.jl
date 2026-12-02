@@ -416,6 +416,7 @@ function compile(schema;
     return validator
 end
 
+include("builders.jl")
 include("evaluate.jl")
 include("formats.jl")
 include("coerce.jl")

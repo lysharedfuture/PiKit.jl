@@ -1,7 +1,7 @@
 name = "PiAgentCore"
 uuid = "d1542b5d-b113-412f-adf4-78ec6fbb7806"
 authors = ["PiKit contributors"]
-version = "0.2.0"
+version = "0.3.0"
 
 [deps]
 Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
@@ -11,7 +11,7 @@ PiAISDK = "9de19040-de4d-4d6c-8f46-3781ce430fcc"
 PiAISDK = {path = "../PiAISDK"}
 
 [compat]
-PiAISDK = "0.2"
+PiAISDK = "0.3"
 julia = "1.13"
 
 [extras]

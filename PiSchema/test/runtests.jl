@@ -11,5 +11,6 @@ const HERE = @__DIR__
     include("formats.jl")
     include("coerce.jl")
     include("strict.jl")
+    include("upstream_1_6_1.jl")
     include("conformance.jl")
 end
