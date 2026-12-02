@@ -88,6 +88,7 @@
   ```
 
 - 新版本 MUST 写用户可见变化；破坏性变更 MUST 单独列出并说明影响。
+- `0.x` 的 minor 版本提升（例如 `0.2.0 → 0.3.0`）MUST 按 breaking change 写 release notes，包含 `Breaking changes`、`breaking` 或 `changelog` 段落；即使没有公开 API 破坏，也 MUST 写明“No public API breaking changes; this is the stack version bump. See the changelog.”，不得省略。
 - 首次发布写 `Initial release ...`；后续版本按 `Added / Changed / Fixed / Breaking` 组织。
 - Release notes MUST 与触发评论在同一条消息内，不得另发评论后补；否则 Registrator 不会关联。
 - 子包触发行 MUST 带 `subdir=<dir>`，notes 格式与根包一致。
@@ -117,6 +118,14 @@
 - 注册顺序 MUST 与 `specs/package-boundaries/dependencies.toml` 的 `order` 一致；每条 Registrator 评论 MUST 内嵌 release notes（见“发布 tag / Release notes”）。
 - 版本策略：破坏性变更升 minor（`0.x` 内即为 minor），否则 patch；版本一致性见下方“包版本一致性”。已注册版本 MUST NOT 重复使用。
 - 提交注册前 MUST 运行 `scripts/check-project-rules.jl` 与 `scripts/check-package-dependencies.jl --no-upstream`，任一失败不得触发 Registrator。
+
+### General AutoMerge 反馈处理
+
+- 注册 PR 出现 `AutoMerge Guidelines which are not met` 时，MUST 先按 bot 指出的具体 guideline 修复；MUST NOT 通过关闭并重开 PR、手工合并、修改版本号或删除包元数据绕过该门禁。
+- `0.x` 的 minor bump 默认视为 breaking。修复 release notes 后，MUST 在同一个注册 issue 重新提交 `@JuliaRegistrator register subdir=<package>`，保持版本、subdir 和 tree 不变；Registrator 会更新现有 General PR，MUST NOT 为同一版本创建第二个注册 PR。
+- `[noblock]`、`Override AutoMerge` 和人工合并 MUST NOT 用于绕过 release notes、semver、compat、`LICENSE`、文档、测试或包名长度问题；名称相似度是唯一常规 override，且只能在其他门禁独立满足后使用。
+- AutoMerge 未通过时 MUST NOT 触发下一波依赖包的注册；当前 PR 的失败规则、重触发时间、Registrator 更新结果和最终状态 MUST 记录到 release materials 或对应 issue。
+- 修复后 MUST 等待新的 AutoMerge 结果；旧评论和旧检查结果不是当前证据。只有新的 AutoMerge 通过或明确记录的人工合并才计为注册完成。
 
 ## 包版本一致性
 
