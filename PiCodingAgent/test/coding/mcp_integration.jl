@@ -6,7 +6,7 @@
     python = Sys.which("python3")
     command = python === nothing ? julia : python
     args = python === nothing ?
-        ["--startup-file=no", "--project=$(abspath(joinpath(@__DIR__, "..", "..", "..", "PiMCP")))", fixture_jl] :
+        ["--startup-file=no", "--project=$(Base.active_project())", fixture_jl] :
         [fixture_py]
     fixture_timeout = python === nothing ? 120 : 60
     model = AI.Model("faux-1", "faux", "faux", "faux", "http://x"; context_window=128_000)

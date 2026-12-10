@@ -120,4 +120,4 @@ close!(session)
 
 ## Documentation
 
-Full API reference: <https://lysharedfuture.github.io/PiKit.jl/coding-agent/>
+Full API reference: <https://lysharedfuture.github.io/PiKit.jl/dev/coding-agent/>
