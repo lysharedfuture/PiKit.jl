@@ -16,6 +16,8 @@ const REPO = ROOT
 const PACKAGES = ["PiSchema", "PiTelemetry", "PiAISDK", "PiAgentCore",
                   "PiDurable", "PiMCP", "PiCodingAgent", "PiKit"]
 const allow_dirty = get(ENV, "PIKIT_ALLOW_DIRTY", "") == "1"
+const GITCONFIG = Dict("user.name" => "PiKit CI",
+                       "user.email" => "ci@pikit.invalid")
 
 package_path(name) = name == "PiKit" ? ROOT : joinpath(ROOT, name)
 
@@ -36,7 +38,7 @@ end
 
 registry_parent = mktempdir()
 registry_path = joinpath(registry_parent, "PiKitLocalRegistry")
-create_registry(registry_path, REPO; push = false)
+create_registry(registry_path, REPO; push = false, gitconfig = GITCONFIG)
 registered_local = String[]
 for name in PACKAGES
     uuid, version = project_info(name)
@@ -46,7 +48,7 @@ for name in PACKAGES
     end
     path = package_path(name)
     register(path; registry = registry_path, repo = REPO, push = false,
-             allow_package_dirty = allow_dirty)
+             allow_package_dirty = allow_dirty, gitconfig = GITCONFIG)
     push!(registered_local, name)
 end
 Pkg.Registry.add(Pkg.RegistrySpec(path = registry_path))
