@@ -5,7 +5,9 @@ push, tag, Release or Registrator comment; those need explicit confirmation.
 
 ## Preconditions
 
-1. All eight packages pass `Pkg.test()`.
+1. All eight packages pass `Pkg.test()` on Julia 1.13.4 or newer.
+   The minimum is `julia = "1.13.4"`; earlier 1.13 patch releases cannot
+   resolve sibling `[sources]` entries from the test sandbox.
 2. `scripts/check-project-rules.jl` and
    `scripts/check-package-dependencies.jl --no-upstream` pass.
 3. `docs/src/upstream-compat.md` records the verified `1.6.1` snapshot.

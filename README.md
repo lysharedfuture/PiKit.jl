@@ -37,7 +37,7 @@ Pkg.develop(path="/path/to/PiKit")   # local development: root project resolves 
 `PiSchema`/`PiTelemetry` feed `PiAISDK`, then `PiAgentCore`, `PiDurable`,
 `PiMCP`, `PiCodingAgent` and finally `PiKit`; that is the only allowed dependency
 direction. Installing `PiAISDK` alone does not pull in the CLI, tools or session
-implementation. Requires Julia 1.13+.
+implementation. Requires Julia 1.13.4+.
 
 `using PiKit` keeps the v0.1 module paths: `PiKit.AI === PiAISDK`,
 `PiKit.AgentCore === PiAgentCore`, `PiKit.CodingAgent === PiCodingAgent`.

@@ -30,7 +30,7 @@ fd_jll = "10.3.0"
 PiAISDK = "0.3"
 PiAgentCore = "0.3"
 PiMCP = "0.3"
-julia = "1.13"
+julia = "1.13.4"
 ripgrep_jll = "15.2"
 
 [extras]
