@@ -7,7 +7,7 @@
     append_entry!(h.session, cid, "message", Dict("n" => 1))
     close!(h)
     """
-    cmd = setenv(`$(Base.julia_cmd()) --startup-file=no --project=$(dirname(dirname(@__DIR__))) -e $script $dir`,
+    cmd = addenv(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $script $dir`,
                  "PIKIT_DURABLE_CRASH_POINT" => "before_marker")
     proc = run(pipeline(cmd; stdout=devnull, stderr=devnull); wait=false)
     wait(proc)
@@ -17,7 +17,7 @@
     close!(h)
 
     # with the hook disabled the same write becomes visible
-    cmd2 = setenv(`$(Base.julia_cmd()) --startup-file=no --project=$(dirname(dirname(@__DIR__))) -e $script $dir`,
+    cmd2 = addenv(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $script $dir`,
                   "PIKIT_DURABLE_CRASH_POINT" => "")
     run(pipeline(cmd2; stdout=devnull, stderr=devnull))
     h2 = open_harness(dir)
@@ -35,7 +35,7 @@ end
     commit_deferred!(h.session, writes)
     close!(h)
     """
-    cmd = setenv(`$(Base.julia_cmd()) --startup-file=no --project=$(dirname(dirname(@__DIR__))) -e $script $dir`,
+    cmd = addenv(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $script $dir`,
                  "PIKIT_DURABLE_CRASH_POINT" => "deferred_visible")
     proc = run(pipeline(cmd; stdout=devnull, stderr=devnull); wait=false)
     wait(proc)

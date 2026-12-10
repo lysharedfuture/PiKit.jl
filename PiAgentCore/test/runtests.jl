@@ -13,3 +13,4 @@ const AC = PiAgentCore
 include("agent_core/loop.jl")
 include("agent_core/tools.jl")
 include("agent_core/agent.jl")
+include("agent_core/types.jl")

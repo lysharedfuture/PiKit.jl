@@ -22,7 +22,7 @@
     """)
     out = IOBuffer()
     err = IOBuffer()
-    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(dirname(@__DIR__)) $(script)`
+    cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) $(script)`
     env = copy(ENV)
     env["PIKIT_AGENT_DIR"] = agent_dir
     proc = run(pipeline(ignorestatus(setenv(cmd, env)); stdout=out, stderr=err); wait=true)
